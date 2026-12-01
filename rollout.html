@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>몬테카를로 롤아웃 — 끝까지 두어 보고 세기</title>
+<meta name="description" content="몬테카를로 롤아웃이란 무엇인가. 국면에서 끝까지 두어 본 결과의 평균으로 가치를 추정하는 방법, 분산과 편향, MCTS에서의 역할, AlphaGo(2016)의 빠른 롤아웃 정책과 AlphaGo Zero가 롤아웃을 뺀 이유를 틱택토 데모로 확인하는 보충 자료.">
+<style>
+:root{
+  color-scheme: light;
+  --surface-1:#fcfcfb;
+  --page:#f9f9f7;
+  --text-primary:#0b0b0b;
+  --text-secondary:#52514e;
+  --muted:#898781;
+  --grid:#e1e0d9;
+  --axis:#c3c2b7;
+  --border:rgba(11,11,11,0.10);
+  --s1:#2a78d6;
+  --s2:#eb6834;
+  --s3:#1baf7a;
+  --s4:#8b5cf6;
+  --s8:#e34948;
+  --warn:#fab219;
+  --good:#0ca30c;
+  --wash:rgba(42,120,214,0.08);
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --surface-1:#1a1a19;
+  --page:#0d0d0d;
+  --text-primary:#ffffff;
+  --text-secondary:#c3c2b7;
+  --muted:#898781;
+  --grid:#2c2c2a;
+  --axis:#383835;
+  --border:rgba(255,255,255,0.10);
+  --s1:#3987e5;
+  --s2:#d95926;
+  --s3:#199e70;
+  --s4:#a78bfa;
+  --s8:#e66767;
+  --warn:#fab219;
+  --good:#0ca30c;
+  --wash:rgba(57,135,229,0.14);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%; scroll-behavior:smooth}
+body{
+  margin:0; background:var(--page); color:var(--text-primary);
+  font-family:system-ui,-apple-system,"Segoe UI","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  font-size:16px; line-height:1.75; letter-spacing:-0.01em;
+}
+.wrap{max-width:880px;margin:0 auto;padding:0 16px 120px}
+header.hero{padding:56px 0 28px;border-bottom:1px solid var(--border);margin-bottom:8px}
+h1{font-size:clamp(28px,5.2vw,42px);line-height:1.25;margin:0 0 12px;letter-spacing:-0.03em}
+.sub{color:var(--text-secondary);font-size:17px;margin:0}
+.kicker{font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 10px}
+h2{font-size:clamp(21px,3.4vw,27px);margin:56px 0 6px;letter-spacing:-0.02em;line-height:1.3}
+h3{font-size:18px;margin:34px 0 6px;letter-spacing:-0.015em}
+p{margin:12px 0}
+ul,ol{margin:12px 0;padding-left:22px}
+li{margin:6px 0}
+strong{font-weight:650}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.9em;background:var(--wash);padding:1px 5px;border-radius:4px}
+a{color:var(--s1)}
+.demo{background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:18px;margin:24px 0}
+.demo h4{margin:0 0 2px;font-size:15px;color:var(--text-primary);font-weight:650}
+.demo .cap{color:var(--muted);font-size:13px;margin:0 0 14px;line-height:1.6}
+canvas{display:block;width:100%;border-radius:8px;background:var(--surface-1);touch-action:manipulation}
+.ctrls{display:flex;flex-wrap:wrap;gap:14px 22px;margin:14px 0 4px;align-items:flex-end}
+.ctrl{flex:1 1 210px;min-width:170px}
+.ctrl label{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--text-secondary);margin-bottom:4px;gap:10px}
+.ctrl label b{font-variant-numeric:tabular-nums;color:var(--text-primary);font-weight:650;font-size:13px}
+input[type=range]{width:100%;accent-color:var(--s1);height:22px;margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+button{font:inherit;font-size:13px;font-weight:600;padding:7px 14px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary);transition:background .12s}
+button:hover{background:var(--wash)}
+button[aria-pressed=true]{background:var(--wash);border-color:var(--s1)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--text-secondary);margin:10px 0 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.readout{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:12px;font-size:13px;color:var(--text-secondary)}
+.readout b{display:block;font-size:19px;color:var(--text-primary);font-weight:650;line-height:1.3;letter-spacing:-0.02em;font-variant-numeric:tabular-nums}
+.eq{background:var(--surface-1);border:1px solid var(--border);border-left:3px solid var(--s1);
+  border-radius:0 10px 10px 0;padding:14px 18px;margin:18px 0;overflow-x:auto;text-align:center}
+.eq .note{display:block;font-size:12.5px;color:var(--muted);margin:6px 0 0;line-height:1.55;text-align:left}
+.tw{overflow-x:auto;margin:18px 0;border:1px solid var(--border);border-radius:12px;background:var(--surface-1)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 13px;text-align:left;border-bottom:1px solid var(--border);vertical-align:middle}
+th{font-weight:650;font-size:12.5px;color:var(--text-secondary);background:var(--page)}
+tr:last-child td{border-bottom:none}
+td.num,th.num{font-variant-numeric:tabular-nums;text-align:right}
+td.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.note{border-left:3px solid var(--axis);padding:2px 0 2px 16px;margin:18px 0;color:var(--text-secondary);font-size:14.5px}
+.key{border:1px solid var(--border);border-left:3px solid var(--s2);background:var(--surface-1);
+  border-radius:0 10px 10px 0;padding:14px 18px;margin:20px 0}
+.key .lbl{font-size:11.5px;font-weight:700;letter-spacing:0.1em;color:var(--s2);display:block;margin-bottom:4px}
+.key p{margin:0}
+nav.toc{background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:18px 22px;margin:26px 0}
+nav.toc ol{margin:6px 0 0;padding-left:20px;font-size:14.5px}
+nav.toc a{text-decoration:none;color:var(--text-primary)}
+nav.toc a:hover{color:var(--s1)}
+.q{border:1px solid var(--border);border-radius:10px;background:var(--surface-1);padding:16px 18px;margin:14px 0}
+.q h4{margin:0 0 8px;font-size:15px;color:var(--text-primary)}
+.q .opt{display:flex;gap:9px;align-items:flex-start;padding:7px 10px;border:1px solid var(--border);
+  border-radius:8px;margin:6px 0;cursor:pointer;font-size:14px;transition:border-color .12s}
+.q .opt:hover{border-color:var(--s1)}
+.q .opt input{margin-top:5px;accent-color:var(--s1)}
+.q .opt.correct{border-color:var(--good);background:rgba(12,163,12,0.08)}
+.q .opt.wrong{border-color:var(--s8);background:rgba(227,73,72,0.07)}
+.q .expl{display:none;font-size:13.5px;color:var(--text-secondary);border-left:3px solid var(--good);
+  padding:2px 0 2px 12px;margin-top:10px;line-height:1.65}
+.q .expl.bad{border-left-color:var(--s8)}
+.q .expl.show{display:block}
+.quiz-score{font-size:15px;font-weight:700;margin-top:14px}
+.tog{position:fixed;top:14px;right:14px;z-index:10;border-radius:999px;padding:7px 13px;
+  background:var(--surface-1);border:1px solid var(--border);font-size:12.5px}
+footer{margin-top:70px;padding-top:22px;border-top:1px solid var(--border);color:var(--muted);font-size:13px}
+footer a{color:var(--text-secondary)}
+.refs{font-size:13px;color:var(--text-secondary);line-height:1.7}
+.easy{background:var(--surface-1);border:1px solid var(--border);border-left:3px solid var(--s3);border-radius:0 14px 14px 0;padding:18px 20px;margin:24px 0}
+.easy .lbl{font-size:11.5px;font-weight:700;letter-spacing:0.1em;color:var(--s3);display:block;margin-bottom:2px}
+.easy h3{margin:0 0 8px}
+.easy ol{padding-left:20px}
+.easy .big{font-size:17px;text-align:center;margin:10px 0;font-weight:650}
+.sw{display:grid;grid-template-columns:150px 1fr 64px;gap:8px 10px;align-items:center;font-size:13px;margin-top:12px}
+.sw .bar{position:relative;height:18px;background:var(--page);border:1px solid var(--border);border-radius:4px}
+.sw .bar i{position:absolute;top:0;bottom:0;border-radius:3px}
+.sw .bar:after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--axis)}
+.sw b{font-variant-numeric:tabular-nums;text-align:right}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:640px){.split{grid-template-columns:1fr}}
+.split h5{margin:4px 0 0;font-size:13px;color:var(--text-secondary);font-weight:650}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;margin:16px 0;justify-content:center}
+.flow span{border:1px solid var(--border);background:var(--surface-1);border-radius:8px;padding:5px 10px;font-weight:600}
+.flow em{color:var(--muted);font-style:normal}
+sup.fn{font-size:0.72em;line-height:0;margin-left:1px}
+sup.fn a{text-decoration:none;font-weight:700;padding:0 2px}
+.footnotes{margin-top:64px;padding-top:18px;border-top:1px solid var(--border);font-size:14.5px;color:var(--text-secondary)}
+.footnotes h2{font-size:18px;margin:0 0 10px;color:var(--text-primary)}
+.footnotes ol{padding-left:22px}
+.footnotes li:target{background:var(--wash);border-radius:8px}
+.footnotes p{margin:10px 0}
+.footnotes .tw{font-size:13.5px}
+.footnotes .back{text-decoration:none;margin-left:4px}
+.pill{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--wash);color:var(--s1);margin-left:6px;vertical-align:2px}
+
+@media (max-width:640px){.tog{position:absolute}}
+.ax-tp{color:var(--s1)}.ax-cp{color:var(--s4)}.ax-pp{color:var(--s2)}.ax-dp{color:var(--s3)}.ax-ep{color:var(--s8)}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid currentColor;margin-right:4px}
+svg.fig{display:block;width:100%;height:auto;margin:6px 0}
+svg.fig text{font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;fill:var(--text-primary)}
+svg.fig .m{fill:var(--muted)}
+.gpu{cursor:pointer}
+.info{font-size:13.5px;color:var(--text-secondary);margin-top:10px;line-height:1.7;min-height:3.4em}
+.info b{color:var(--text-primary)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:9px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:none;border-radius:0;border-right:1px solid var(--border)}
+.seg button:last-child{border-right:none}
+.mini{font-size:12.5px;color:var(--muted);margin:8px 0 0}
+pre{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:13px;line-height:1.6;margin:18px 0}
+#a4tb th,#a4tb td{white-space:nowrap}
+pre code{background:none;padding:0;font-size:inherit}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chip{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;border:1px solid var(--border);border-radius:6px;padding:3px 8px;background:var(--page)}
+.chip.tok{border-color:var(--s1);background:var(--wash)}
+.chip.ok{border-color:var(--good);background:rgba(12,163,12,0.08)}
+.chip.bad{border-color:var(--s8);background:rgba(227,73,72,0.07)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;margin:8px 0}
+.row .lab{min-width:118px;color:var(--text-secondary);font-weight:600}
+.trace{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;line-height:1.7;background:var(--page);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin:8px 0;white-space:pre-wrap}
+.trace .w{color:var(--s8)}.trace .g{color:var(--good)}.trace .m{color:var(--muted)}
+.step-box{min-height:150px}
+.stepnav{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:13px;color:var(--muted)}
+textarea,input[type=text]{width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--page);color:var(--text-primary)}
+.big-out{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;font-weight:650;letter-spacing:0.02em;word-break:break-all;margin:6px 0}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;border:1px solid var(--border);color:var(--text-secondary);margin-left:6px;vertical-align:1px}
+.ttt{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:280px}
+.ttt button{aspect-ratio:1;padding:0;font-size:13px;line-height:1.35;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ttt button .st{font-size:34px;font-weight:700;line-height:1}
+.ttt button .ev{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+.ttt button .mm{color:var(--muted);font-size:11.5px}
+.ttt button.top{border-color:var(--s1);background:var(--wash)}
+.ttt button.bad{border-color:var(--s8)}
+.ttt button:disabled{cursor:default;opacity:1}
+.ttt.sm{max-width:150px;gap:3px}
+.ttt.sm button .st{font-size:20px}
+.ttt.sm button{border-radius:5px}
+.ttt.sm button.new{background:var(--wash)}
+.back{font-size:14px;margin:0 0 6px}
+.back a{text-decoration:none}
+</style>
+</head>
+<body>
+<button class="tog" id="themeBtn" type="button">◐ 다크</button>
+<div class="wrap">
+<header class="hero">
+  <p class="back"><a href="./">← How AlphaGo Zero Works</a></p>
+  <p class="kicker">보충 자료 · Monte Carlo rollout</p>
+  <h1>몬테카를로 롤아웃 — 끝까지 두어 보고 세기</h1>
+  <p class="sub">AlphaGo Zero 논문은 스스로를 "롤아웃을 쓰지 않는다"는 말로 소개합니다. 그 말이 무엇을 뺐다는 뜻인지 알려면 롤아웃이 무엇이고, 왜 20년 가까이 컴퓨터 바둑의 중심이었으며, 무엇이 부족했는지를 먼저 알아야 합니다. 이 페이지는 그 개념 하나만 다룹니다.</p>
+</header>
+
+<div class="key">
+  <span class="lbl">한 문장으로</span>
+  <p><strong>롤아웃은 "이 국면이 얼마나 좋은가"라는 질문에, 그 국면에서 판을 끝까지 빠르게 두어 본 결과로 답하는 방법이다.</strong> 한 번의 결과는 이겼다/졌다뿐이라 믿을 수 없지만, 여러 번 반복해 평균을 내면 승률의 추정값이 된다. 무작위 표본의 평균으로 값을 추정하는 방법을 통틀어 몬테카를로 방법이라 부르기 때문에 몬테카를로 롤아웃이라고 한다.</p>
+</div>
+
+<nav class="toc">
+  <strong>순서</strong>
+  <ol>
+    <li><a href="#r1">왜 필요했나: 평가함수가 없는 게임</a></li>
+    <li><a href="#r2">롤아웃 한 번, 그리고 여러 번</a></li>
+    <li><a href="#r3">롤아웃이 재는 것은 "최선의 결과"가 아니다</a></li>
+    <li><a href="#r4">수 고르기: 수마다 롤아웃, 그리고 MCTS</a></li>
+    <li><a href="#r5">AlphaGo(2016)의 롤아웃</a></li>
+    <li><a href="#r6">AlphaGo Zero는 왜 뺐나</a></li>
+    <li><a href="#r7">정리</a></li>
+  </ol>
+</nav>
+
+<!-- ───────── 1 ───────── -->
+<h2 id="r1">1. 왜 필요했나: 평가함수가 없는 게임</h2>
+<p>게임 트리를 끝까지 탐색할 수 없으면 중간에서 멈추고 "여기는 누가 유리한가"를 판정해야 합니다. 체스에서는 기물 점수를 더하는 식의 평가함수를 사람이 손으로 만들 수 있었습니다. 바둑은 그게 되지 않았습니다. 돌 하나의 가치가 주변 돌과의 관계에 따라 완전히 달라져서, 중반 국면을 보고 형세를 계산하는 규칙을 아무도 쓰지 못했습니다.</p>
+<p>롤아웃은 이 문제를 우회합니다. 형세를 판단하는 규칙은 몰라도, <strong>끝난 판에서 누가 이겼는지 세는 것</strong>은 규칙만 알면 됩니다. 그러니 중간 국면에서 양쪽이 아무렇게나 빠르게 끝까지 두게 하고, 끝난 판의 승패를 가져오면 됩니다. 지식은 필요 없고 계산만 있으면 됩니다. 2006년 무렵부터 이 생각을 트리 탐색과 결합한 MCTS가 컴퓨터 바둑의 표준이 됐습니다.</p>
+<p class="note">롤아웃(rollout), 플레이아웃(playout), 시뮬레이션(simulation)은 문헌에 따라 거의 같은 뜻으로 섞여 쓰입니다. 단, AlphaGo Zero 논문에서 "시뮬레이션 1,600회"의 시뮬레이션은 트리를 한 번 내려갔다 올라오는 것을 가리키며, 판을 끝까지 두지 않습니다. 이 페이지에서 롤아웃은 항상 "끝까지 두기"를 뜻합니다.</p>
+
+<!-- ───────── 2 ───────── -->
+<h2 id="r2">2. 롤아웃 한 번, 그리고 여러 번</h2>
+<p>롤아웃 한 번의 절차는 이것이 전부입니다.</p>
+<ol>
+  <li>평가하려는 국면 s를 복사한다.</li>
+  <li>판이 끝날 때까지, 양쪽 모두 <strong>롤아웃 정책</strong>(가장 단순하게는 합법 수 중 무작위)으로 수를 고른다.</li>
+  <li>끝난 판의 결과 z를 s에서 둘 차례였던 쪽 시점으로 적는다. 이기면 +1, 비기면 0, 지면 −1.</li>
+</ol>
+<p>N번 반복해서 평균을 내면 국면의 가치 추정값이 됩니다.</p>
+<div class="eq">V̂(s) = (z<sub>1</sub> + z<sub>2</sub> + … + z<sub>N</sub>) / N,&nbsp;&nbsp; 표준오차 ≈ σ / √N
+<span class="note">표본 평균의 오차는 √N에 반비례해 줄어든다. 오차를 절반으로 줄이려면 롤아웃을 네 배 해야 한다.</span></div>
+
+<div class="demo">
+  <h4>데모 1 · 롤아웃으로 국면 평가하기</h4>
+  <p class="cap">틱택토 국면에서 롤아웃을 돌립니다. 왼쪽 판의 빈 칸을 누르면 X와 O를 번갈아 놓아 국면을 직접 만들 수 있습니다. 그래프의 파란 선은 지금까지의 평균 V̂, 옅은 띠는 95% 신뢰 구간, 점선은 완전 탐색(미니맥스)으로 구한 정답입니다.</p>
+  <div class="seg" id="d1pre">
+    <button type="button" data-k="0" aria-pressed="true">빈 판</button>
+    <button type="button" data-k="1">국면 A</button>
+    <button type="button" data-k="2">국면 B</button>
+  </div>
+  <div class="split" style="margin-top:14px">
+    <div>
+      <div class="ttt" id="d1b"></div>
+      <p class="mini">둘 차례: <b id="d1turn">X</b> · 마지막 롤아웃 결과 ↓</p>
+      <div class="ttt sm" id="d1last"></div>
+      <p class="mini" id="d1trace">아직 롤아웃을 돌리지 않았습니다.</p>
+    </div>
+    <div><canvas id="d1c" height="260"></canvas></div>
+  </div>
+  <div class="ctrls">
+    <div class="ctrl"><label>롤아웃 정책</label>
+      <div class="seg" id="d1pol">
+        <button type="button" data-k="0" aria-pressed="true">완전 무작위</button>
+        <button type="button" data-k="1">이기는 수·막는 수는 둔다</button>
+      </div>
+    </div>
+  </div>
+  <div class="btns">
+    <button type="button" id="d1r1">롤아웃 1번</button>
+    <button type="button" id="d1r10">+10</button>
+    <button type="button" id="d1r1000">+1,000</button>
+    <button type="button" id="d1clr">결과 지우기</button>
+    <button type="button" id="d1new">판 비우기</button>
+  </div>
+  <div class="readout">
+    <div>롤아웃 수 N<b id="d1n">0</b></div>
+    <div>승 / 무 / 패<b id="d1wdl">—</b></div>
+    <div>추정 가치 V̂<b id="d1v">—</b></div>
+    <div>표준오차<b id="d1se">—</b></div>
+    <div>정답 (미니맥스)<b id="d1mm">—</b></div>
+  </div>
+</div>
+<ul>
+  <li><strong>롤아웃 1번</strong>을 몇 번 눌러 보세요. 같은 국면인데 결과가 +1, −1, 0으로 매번 바뀝니다. 한 번의 롤아웃은 거의 아무것도 말해 주지 않습니다.</li>
+  <li><strong>+1,000</strong>을 누르면 평균이 한 값으로 모이고 띠가 좁아집니다. 이것이 몬테카를로 추정입니다.</li>
+  <li>그런데 <strong>빈 판</strong>에서 평균이 모이는 곳은 정답인 0이 아닙니다. 다음 절의 주제입니다.</li>
+</ul>
+
+<!-- ───────── 3 ───────── -->
+<h2 id="r3">3. 롤아웃이 재는 것은 "최선의 결과"가 아니다</h2>
+<p>롤아웃을 아무리 많이 해도 평균이 수렴하는 곳은 미니맥스 값이 아닙니다. 수렴하는 곳은 <strong>양쪽이 롤아웃 정책대로 두었을 때의 기대 결과</strong>입니다.</p>
+<div class="eq">V̂(s) → v<sup>π</sup>(s) = E[ z | s, 양쪽이 롤아웃 정책 π로 둠 ] &nbsp;≠&nbsp; v*(s) (양쪽이 최선으로 둠)
+<span class="note">N을 늘리면 분산(띠의 폭)은 0으로 가지만, v<sup>π</sup>와 v*의 차이인 편향은 그대로 남는다.</span></div>
+<p>빈 틱택토 판의 정답은 0(무승부)이지만, 무작위로 두면 먼저 두는 쪽이 더 자주 이기므로 평균은 0.3 근처로 갑니다. 더 심한 경우는 데모의 <strong>국면 A</strong>입니다. 완전 탐색으로는 둘 차례인 X가 반드시 지는 국면(−1)인데, 무작위 롤아웃의 평균은 −0.07 근처, 즉 "거의 반반"으로 모입니다. O가 정확한 수순을 밟아야만 이기는 국면이고, 무작위로 두는 O는 그 수순을 자주 놓치기 때문입니다.</p>
+<p>이제 데모 1에서 롤아웃 정책을 <strong>"이기는 수·막는 수는 둔다"</strong>로 바꿔 국면 A를 다시 평가해 보세요. 추정값이 정답인 −1로 갑니다. 롤아웃 정책이 실제 좋은 대국과 비슷할수록 편향이 줄어듭니다.</p>
+<div class="tw"><table>
+<tr><th>오차의 종류</th><th>원인</th><th>줄이는 방법</th><th>대가</th></tr>
+<tr><td><strong>분산</strong> (추정값이 매번 흔들림)</td><td>표본 수가 적음</td><td>롤아웃을 더 많이</td><td>계산 시간 (오차 1/2에 4배)</td></tr>
+<tr><td><strong>편향</strong> (엉뚱한 곳으로 수렴)</td><td>롤아웃 정책이 실제 좋은 수와 다름</td><td>더 똑똑한 롤아웃 정책</td><td>수 하나 고르는 시간이 늘어 롤아웃 횟수가 줄어듦</td></tr>
+</table></div>
+<p>두 대가가 서로 부딪칩니다. 똑똑한 정책은 느려서 횟수를 못 채우고, 빠른 정책은 엉뚱한 값을 정확하게 잽니다. 롤아웃 기반 바둑 프로그램의 역사는 이 균형점을 찾는 일이었습니다.</p>
+
+<!-- ───────── 4 ───────── -->
+<h2 id="r4">4. 수 고르기: 수마다 롤아웃, 그리고 MCTS</h2>
+<p>국면을 평가할 수 있으면 수를 고를 수 있습니다. 둘 수 있는 수마다 그 수를 둔 다음 국면에서 롤아웃을 N번씩 돌리고, 평균이 가장 좋은 수를 둡니다. 트리 없이 한 수만 내다보는 이 방법을 단순(flat) 몬테카를로라고 합니다.</p>
+
+<div class="demo">
+  <h4>데모 2 · 수마다 롤아웃을 돌려 고르기</h4>
+  <p class="cap">데모 1과 같은 국면을 씁니다. 빈 칸마다 큰 숫자는 그 수를 둔 뒤의 롤아웃 평균(둘 차례인 쪽 시점), 작은 글씨는 그 수의 미니맥스 결과입니다. 칸 번호는 왼쪽 위부터 1~9입니다. 파란 테두리가 롤아웃이 고른 수이고, 그 수가 최선이 아니면 빨간 테두리로 바뀝니다.</p>
+  <div class="split">
+    <div><div class="ttt" id="d2b"></div></div>
+    <div>
+      <div class="ctrls" style="margin-top:0">
+        <div class="ctrl"><label>수마다 롤아웃 횟수 N <b id="d2nV">30</b></label><input type="range" id="d2n" min="0" max="12" value="6"></div>
+      </div>
+      <div class="btns"><button type="button" id="d2go">다시 돌리기</button><button type="button" id="d2x20">20번 반복해서 세기</button></div>
+      <div class="readout">
+        <div>롤아웃이 고른 수<b id="d2pick">—</b></div>
+        <div>20번 중 최선 수를 고른 횟수<b id="d2rate">—</b></div>
+      </div>
+      <p class="mini">롤아웃 정책과 국면은 데모 1의 선택을 따릅니다.</p>
+    </div>
+  </div>
+</div>
+<ul>
+  <li>N을 1~5로 낮추고 "다시 돌리기"를 반복하면 고르는 수가 계속 바뀝니다. 분산이 수 선택을 흔듭니다.</li>
+  <li><strong>국면 B</strong>를 불러 무작위 정책으로 N을 최대로 올려 보세요. O에게는 이기는 수가 둘(1번·9번 칸) 있는데, 횟수가 충분해도 롤아웃은 지는 수인 가운데를 꾸준히 고릅니다. 이것은 분산이 아니라 편향이고, 횟수로는 고쳐지지 않습니다. 그 수는 "상대가 무작위로 둔다면" 가장 좋은 수일 뿐입니다.</li>
+</ul>
+<p>단순 몬테카를로의 약점은 두 번째 수부터 상대가 무작위로 둔다고 가정한다는 것입니다. <strong>MCTS</strong>는 여기에 트리를 더합니다. 자주 방문한 국면은 트리에 기억해 두고, 트리 안에서는 지금까지 결과가 좋았던 수를 더 자주 고릅니다(상대 차례에는 상대에게 좋았던 수를). 트리 끝(리프)에 닿으면 거기서부터만 롤아웃으로 끝까지 둡니다. 시간이 갈수록 트리가 깊어지고, 트리 안쪽의 선택은 무작위에서 미니맥스에 가까워집니다. 롤아웃의 편향은 트리가 닿지 못한 깊은 곳에만 남습니다.</p>
+<div class="flow"><span>선택: 트리 안에서 좋은 수를 따라 내려감</span><em>→</em><span>확장: 리프에 새 노드</span><em>→</em><span><strong>평가: 리프에서 롤아웃</strong></span><em>→</em><span>역전파: 결과를 길 위의 노드에 누적</span></div>
+<p>정리하면 MCTS에서 롤아웃의 역할은 하나입니다. <strong>리프 국면의 평가함수</strong>입니다.</p>
+
+<!-- ───────── 5 ───────── -->
+<h2 id="r5">5. AlphaGo(2016)의 롤아웃</h2>
+<p>2016년의 AlphaGo는 리프를 두 가지 방법으로 평가해 섞었습니다.</p>
+<div class="eq">V(s<sub>L</sub>) = (1 − λ) · v<sub>θ</sub>(s<sub>L</sub>) + λ · z<sub>L</sub>,&nbsp;&nbsp; λ = 0.5
+<span class="note">v<sub>θ</sub> = 가치망의 출력, z<sub>L</sub> = 리프에서 빠른 롤아웃 정책으로 끝까지 둔 결과 한 번</span></div>
+<p>3절의 딜레마에 대한 AlphaGo의 답은 신경망을 둘로 나누는 것이었습니다.</p>
+<div class="tw"><table>
+<tr><th></th><th>정책망 (13층 CNN)</th><th>롤아웃 정책 (국소 패턴의 선형 softmax)</th></tr>
+<tr><td>사람 수 예측 정확도</td><td class="num">57.0%</td><td class="num">24.2%</td></tr>
+<tr><td>수 하나 고르는 시간</td><td class="num">3 ms</td><td class="num">2 μs (약 1,500배 빠름)</td></tr>
+<tr><td>쓰는 곳</td><td>트리 안에서 사전확률</td><td>리프부터 종국까지 수백 수</td></tr>
+</table></div>
+<p>바둑 한 판의 남은 수는 보통 100~200수이므로, 정책망으로 롤아웃 한 번을 하면 0.5초 가까이 걸립니다. 그래서 정확도를 절반 넘게 포기하고 1,500배 빠른 정책을 따로 만들었습니다. 논문의 실험에서 롤아웃만 쓴 판, 가치망만 쓴 판, 둘을 섞은 판 가운데 섞은 판(λ = 0.5)이 가장 강했고 다른 변형들을 상대로 95% 이상 이겼습니다. 가치망은 "강한 정책으로 두면 누가 이기는가"를 근사하지만 한 번 틀리면 계속 틀리고, 롤아웃은 정책은 약하지만 실제로 끝까지 두어 보므로 서로의 약점을 보완한다는 것이 논문의 해석이었습니다. 자세한 내용은 <a href="https://dev-jonghoonpark.github.io/how-alphago-works/#s5" target="_blank" rel="noopener">How AlphaGo Works §5</a>에 있습니다.</p>
+
+<!-- ───────── 6 ───────── -->
+<h2 id="r6">6. AlphaGo Zero는 왜 뺐나</h2>
+<p>AlphaGo Zero는 λ를 0으로 놓았습니다. 리프에서 신경망을 한 번 부르고, 가치 머리의 v만 씁니다. 롤아웃 정책도, 그것을 학습시킬 사람 기보와 손으로 만든 패턴 특징도 함께 사라졌습니다.</p>
+<div class="tw"><table>
+<tr><th>리프 평가</th><th>무엇을 재나</th><th>분산</th><th>편향</th></tr>
+<tr><td>롤아웃 한 번 z<sub>L</sub></td><td>약한 롤아웃 정책끼리 둔 한 판의 결과</td><td>큼 (±1 중 하나)</td><td>큼 (정책이 약함)</td></tr>
+<tr><td>가치 머리 v</td><td>MCTS로 둔 수많은 자기대국 결과의 평균을 학습한 값</td><td>없음 (같은 입력에 같은 출력)</td><td>학습이 덜 됐으면 큼, 학습될수록 줄어듦</td></tr>
+</table></div>
+<p>여기서 한 가지를 짚어 두면 본편의 5절이 더 잘 읽힙니다. <strong>가치 머리가 배우는 정답 z는 사실 롤아웃의 결과입니다.</strong> 자기대국 한 판은 어떤 국면에서 출발해 끝까지 둔 것이고, 그 승패를 그 국면의 가치 표본으로 쓰기 때문입니다. 다만 두 가지가 다릅니다.</p>
+<ul>
+  <li><strong>정책이 다릅니다.</strong> 2μs짜리 패턴 정책이 아니라, 수마다 1,600번 탐색하는 그 시점 최강의 정책으로 둡니다. 3절의 편향이 가장 작은 롤아웃입니다.</li>
+  <li><strong>시점이 다릅니다.</strong> 대국 중에 리프마다 하는 것이 아니라 학습 때 미리 해 둡니다. 수백만 판의 결과를 가치 머리가 한 번의 순전파로 꺼낼 수 있게 압축해 둔 것입니다.</li>
+</ul>
+<div class="key"><span class="lbl">그래서</span><p>AlphaGo Zero가 롤아웃을 버렸다는 말은 "끝까지 두어 본 결과로 배운다"는 생각을 버렸다는 뜻이 아니다. <strong>비싸고 좋은 롤아웃을 학습 때 해 두고, 대국 때는 그 요약(v)만 읽는다</strong>는 뜻이다. 대국 중에 싸고 나쁜 롤아웃을 수없이 돌리는 대신.</p></div>
+<p>남는 계산은 전부 신경망 평가에 쓰입니다. 본편에서 본 것처럼 그 결과 TPU 4개짜리 기계 한 대의 Zero가 TPU 48개를 쓴 AlphaGo Lee를 100:0으로 이겼습니다.</p>
+
+<!-- ───────── 7 ───────── -->
+<h2 id="r7">7. 정리</h2>
+<ul>
+  <li>롤아웃은 국면에서 판을 끝까지 빠르게 두어 승패를 얻는 것이고, 여러 번의 평균이 국면 가치의 몬테카를로 추정값이다.</li>
+  <li>오차는 둘이다. 분산은 횟수를 늘리면 1/√N로 줄지만, 편향은 롤아웃 정책이 좋아져야 줄어든다. 롤아웃이 재는 것은 최선의 결과가 아니라 그 정책끼리 둔 결과다.</li>
+  <li>MCTS에서 롤아웃은 리프의 평가함수 노릇을 한다.</li>
+  <li>AlphaGo(2016)는 빠르고 부정확한 롤아웃 정책을 따로 두고, 롤아웃 결과와 가치망을 반반 섞었다.</li>
+  <li>AlphaGo Zero는 리프 평가를 가치 머리 하나로 대체했다. 가치 머리는 강한 정책으로 끝까지 둔 자기대국의 결과를 학습하므로, 롤아웃을 없앴다기보다 학습 단계로 옮긴 것에 가깝다.</li>
+</ul>
+
+<footer>
+<p><strong>참고 문헌</strong></p>
+<ul class="refs">
+<li>Silver et al. (2017), <em>Mastering the game of Go without human knowledge</em>, Nature 550 — <a href="https://www.nature.com/articles/nature24270" target="_blank" rel="noopener">nature.com</a></li>
+<li>Silver et al. (2016), <em>Mastering the game of Go with deep neural networks and tree search</em>, Nature 529 — <a href="https://www.nature.com/articles/nature16961" target="_blank" rel="noopener">nature.com</a></li>
+<li>Coulom (2006), <em>Efficient Selectivity and Backup Operators in Monte-Carlo Tree Search</em>, Computers and Games</li>
+<li>Kocsis &amp; Szepesvári (2006), <em>Bandit based Monte-Carlo Planning</em>, ECML</li>
+<li>Browne et al. (2012), <em>A Survey of Monte Carlo Tree Search Methods</em>, IEEE TCIAIG</li>
+</ul>
+<p style="margin-top:18px"><a href="./">How AlphaGo Zero Works</a> · <a href="https://github.com/dev-jonghoonpark/how-ai-works">how-ai-works</a> 시리즈 · 모든 계산은 브라우저에서 실시간으로 이루어집니다.</p>
+</footer>
+</div>
+<script>
+/* ══════ 틱택토 + 롤아웃 엔진 ══════ */
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+var LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+/* 판은 항상 "둘 차례인 쪽 = +1" 시점으로 적는다 */
+function tWin(b,who){for(var i=0;i<8;i++){var l=LINES[i];if(b[l[0]]===who&&b[l[1]]===who&&b[l[2]]===who)return true;}return false;}
+function tFull(b){for(var i=0;i<9;i++)if(!b[i])return false;return true;}
+function tPlay(b,a){var n=new Array(9);for(var i=0;i<9;i++)n[i]=-b[i];n[a]=-1;return n;}
+function tTerm(b){if(tWin(b,-1))return -1;if(tFull(b))return 0;return null;}
+var MM={};
+function mmVal(b){var k=b.join(',');if(k in MM)return MM[k];var t=tTerm(b);if(t!==null)return MM[k]=t;
+  var best=-2;for(var a=0;a<9;a++)if(!b[a]){var v=-mmVal(tPlay(b,a));if(v>best)best=v;}return MM[k]=best;}
+/* 롤아웃 정책: 0 = 완전 무작위, 1 = 이길 수 있으면 이기고, 막아야 하면 막고, 아니면 무작위 */
+function completes(b,who){for(var i=0;i<8;i++){var l=LINES[i],s=0,e=-1;for(var j=0;j<3;j++){if(b[l[j]]===who)s++;else if(!b[l[j]])e=l[j];}if(s===2&&e>=0)return e;}return -1;}
+function roMove(b,pol,r){if(pol===1){var w=completes(b,1);if(w>=0)return w;w=completes(b,-1);if(w>=0)return w;}
+  var leg=[];for(var a=0;a<9;a++)if(!b[a])leg.push(a);return leg[Math.floor(r()*leg.length)];}
+/* 롤아웃 한 번: 국면 b에서 끝까지 두고, b에서 둘 차례였던 쪽 시점의 결과(+1/0/−1)와 수순을 돌려준다 */
+function rollout(b,pol,r){var sign=1,t,seq=[];
+  while((t=tTerm(b))===null){var a=roMove(b,pol,r);seq.push(a);b=tPlay(b,a);sign=-sign;}
+  return {z:t*sign,seq:seq};}
+var $=function(s){return document.querySelector(s);};
+var cssCache={};
+function css(v){return v in cssCache?cssCache[v]:(cssCache[v]=getComputedStyle(document.documentElement).getPropertyValue(v).trim());}
+function setup(cv){
+  if(!cv.dataset.h)cv.dataset.h=cv.getAttribute('height');
+  var dpr=Math.min(2,window.devicePixelRatio||1), w=cv.clientWidth, h=+cv.dataset.h;
+  var bw=Math.round(w*dpr), bh=Math.round(h*dpr);
+  if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh;cv.style.height=h+'px';}
+  var c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0);
+  c.clearRect(0,0,w,h);
+  return {c:c,w:w,h:h};
+}
+function fmt(x,d){var s=(+x).toFixed(d==null?2:d);return (+s===0?s.replace('-',''):s).replace('-','−');}
+function font(c,sz,w){c.font=(w||'')+' '+sz+'px system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif';}
+
+/* 국면: b는 둘 차례인 쪽 = +1 시점, ply는 지금까지 둔 수 (짝수면 X 차례) */
+var PRE=[{b:[0,0,0,0,0,0,0,0,0],ply:0},{b:[1,1,-1,0,0,-1,0,0,0],ply:4},{b:[0,-1,0,0,0,-1,1,0,0],ply:3}];
+var S={b:PRE[0].b.slice(),ply:0,pol:0,r:mulberry(11),n:0,w:0,d:0,l:0,sum:0,sq:0,trace:[],last:null};
+function sym(v,ply){return ((v===1)===(ply%2===0))?'X':'O';}
+function mmStr(v){return v>0?'+1 (이김)':v<0?'−1 (짐)':'0 (비김)';}
+function clearStats(){S.n=S.w=S.d=S.l=S.sum=S.sq=0;S.trace=[];S.last=null;}
+function boardHTML(b,ply,extra){var h='';for(var i=0;i<9;i++){
+    if(b[i]){var s=sym(b[i],ply);h+='<button type="button" disabled'+(extra&&extra.cls&&extra.cls[i]?' class="'+extra.cls[i]+'"':'')+'><span class="st" style="color:var('+(s==='X'?'--s1':'--s2')+')">'+s+'</span></button>';}
+    else h+='<button type="button" data-i="'+i+'"'+(extra&&extra.cls&&extra.cls[i]?' class="'+extra.cls[i]+'"':'')+(extra&&extra.dis?' disabled':'')+'>'+(extra&&extra.inner&&extra.inner[i]?extra.inner[i]:'')+'</button>';}
+  return h;}
+function d1run(k){if(tTerm(S.b)!==null)return;
+  for(var i=0;i<k;i++){var o=rollout(S.b,S.pol,S.r);S.n++;S.sum+=o.z;S.sq+=o.z*o.z;if(o.z>0)S.w++;else if(o.z<0)S.l++;else S.d++;S.last=o;
+    if(S.trace.length<4000||S.n%8===0)S.trace.push([S.n,S.sum/S.n]);}
+  d1draw();}
+function d1draw(){var term=tTerm(S.b),me=sym(1,S.ply);
+  $('#d1b').innerHTML=boardHTML(S.b,S.ply,{dis:term!==null});
+  $('#d1b').querySelectorAll('button[data-i]').forEach(function(bt){bt.addEventListener('click',function(){
+    S.b=tPlay(S.b,+bt.dataset.i);S.ply++;clearStats();setPre(-1);d1draw();d2run();});});
+  $('#d1turn').textContent=term===null?me:'끝난 판';
+  /* 마지막 롤아웃 */
+  if(S.last){var b=S.b.slice(),ply=S.ply,cls={};S.last.seq.forEach(function(a){b=tPlay(b,a);ply++;cls[a]='new';});
+    $('#d1last').innerHTML=boardHTML(b,ply,{dis:true,cls:cls});
+    var z=S.last.z;$('#d1trace').innerHTML=S.last.seq.length+'수를 더 두고 끝남 → '+me+' 시점 결과 <b>'+(z>0?'+1 (승)':z<0?'−1 (패)':'0 (무)')+'</b>';}
+  else{$('#d1last').innerHTML='';$('#d1trace').textContent=term===null?'아직 롤아웃을 돌리지 않았습니다.':'끝난 판에서는 롤아웃할 것이 없습니다.';}
+  var mean=S.n?S.sum/S.n:0,sd=S.n>1?Math.sqrt(Math.max(0,S.sq/S.n-mean*mean)):0,se=S.n>1?sd/Math.sqrt(S.n):NaN,mm=mmVal(S.b);
+  $('#d1n').textContent=S.n.toLocaleString();$('#d1wdl').textContent=S.n?S.w+' / '+S.d+' / '+S.l:'—';
+  $('#d1v').textContent=S.n?fmt(mean,3):'—';$('#d1se').textContent=S.n>1?'±'+fmt(se,3):'—';$('#d1mm').textContent=mmStr(mm);
+  /* 그래프 */
+  var o=setup($('#d1c')),c=o.c,L=34,R=24,T=10,B=24,w=o.w-L-R,h=o.h-T-B,xmax=Math.max(100,S.n);
+  function X(x){return L+Math.log(x)/Math.log(xmax)*w;}function Y(y){return T+h-(y+1)/2*h;}
+  font(c,11,'');c.textBaseline='middle';
+  [-1,-0.5,0,0.5,1].forEach(function(v){c.strokeStyle=css(v===0?'--axis':'--grid');c.lineWidth=1;c.beginPath();c.moveTo(L,Y(v));c.lineTo(L+w,Y(v));c.stroke();
+    c.fillStyle=css('--muted');c.textAlign='right';c.fillText(fmt(v,1),L-6,Y(v));});
+  c.textAlign='center';c.textBaseline='top';for(var t=1;t<=xmax;t*=10)c.fillText(t.toLocaleString(),X(t),T+h+6);
+  c.setLineDash([5,4]);c.strokeStyle=css('--s3');c.lineWidth=1.5;c.beginPath();c.moveTo(L,Y(mm));c.lineTo(L+w,Y(mm));c.stroke();c.setLineDash([]);
+  c.fillStyle=css('--s3');c.textAlign='right';c.textBaseline='bottom';c.fillText('미니맥스 정답',L+w-2,Y(mm)-3+(mm>0.8?18:0));
+  if(S.trace.length){
+    c.fillStyle=css('--wash');c.beginPath();var i,p;
+    for(i=0;i<S.trace.length;i++){p=S.trace[i];var e=1.96*Math.sqrt(Math.max(0.02,1-p[1]*p[1]))/Math.sqrt(p[0]);c.lineTo(X(p[0]),Y(Math.min(1,p[1]+e)));}
+    for(i=S.trace.length-1;i>=0;i--){p=S.trace[i];e=1.96*Math.sqrt(Math.max(0.02,1-p[1]*p[1]))/Math.sqrt(p[0]);c.lineTo(X(p[0]),Y(Math.max(-1,p[1]-e)));}
+    c.closePath();c.fill();
+    c.strokeStyle=css('--s1');c.lineWidth=2;c.lineJoin='round';c.beginPath();
+    S.trace.forEach(function(p,i){if(i)c.lineTo(X(p[0]),Y(p[1]));else c.moveTo(X(p[0]),Y(p[1]));});c.stroke();
+    p=S.trace[S.trace.length-1];c.fillStyle=css('--s1');c.beginPath();c.arc(X(S.n),Y(S.sum/S.n),3.5,0,7);c.fill();}
+  else{c.fillStyle=css('--muted');c.textAlign='center';c.textBaseline='middle';font(c,12.5,'');c.fillText('롤아웃을 돌리면 평균이 그려집니다 (가로축: 횟수, 로그)',L+w/2,T+h*0.3);}
+}
+function setPre(k){document.querySelectorAll('#d1pre button').forEach(function(x){x.setAttribute('aria-pressed',+x.dataset.k===k);});}
+document.querySelectorAll('#d1pre button').forEach(function(b){b.addEventListener('click',function(){var k=+b.dataset.k;
+  S.b=PRE[k].b.slice();S.ply=PRE[k].ply;clearStats();setPre(k);d1draw();d2run();});});
+document.querySelectorAll('#d1pol button').forEach(function(b){b.addEventListener('click',function(){
+  document.querySelectorAll('#d1pol button').forEach(function(x){x.setAttribute('aria-pressed',x===b);});S.pol=+b.dataset.k;clearStats();d1draw();d2run();});});
+$('#d1r1').addEventListener('click',function(){d1run(1);});
+$('#d1r10').addEventListener('click',function(){d1run(10);});
+$('#d1r1000').addEventListener('click',function(){d1run(1000);});
+$('#d1clr').addEventListener('click',function(){clearStats();d1draw();});
+$('#d1new').addEventListener('click',function(){S.b=PRE[0].b.slice();S.ply=0;clearStats();setPre(0);d1draw();d2run();});
+
+/* ══════ 데모 2: 수마다 롤아웃 ══════ */
+var D2N=[1,2,3,5,10,20,30,50,100,200,500,1000,3000];
+function d2eval(){var N=D2N[+$('#d2n').value],res=[],best=-9,ba=-1,mmBest=-9,a;
+  for(a=0;a<9;a++){if(S.b[a]){res.push(null);continue;}var nb=tPlay(S.b,a),t=tTerm(nb),s=0;
+    if(t!==null)s=-t*N;else for(var i=0;i<N;i++)s-=rollout(nb,S.pol,S.r).z;
+    var mm=-mmVal(nb);res.push({v:s/N,mm:mm});if(s/N>best){best=s/N;ba=a;}if(mm>mmBest)mmBest=mm;}
+  return {res:res,ba:ba,ok:ba>=0&&res[ba].mm===mmBest};}
+function d2run(){var N=D2N[+$('#d2n').value];$('#d2nV').textContent=N.toLocaleString();$('#d2rate').textContent='—';
+  if(tTerm(S.b)!==null){$('#d2b').innerHTML=boardHTML(S.b,S.ply,{dis:true});$('#d2pick').textContent='끝난 판';return;}
+  var o=d2eval(),inner={},cls={};
+  o.res.forEach(function(r,i){if(!r)return;inner[i]='<span class="ev">'+fmt(r.v,2)+'</span><span class="mm">'+(r.mm>0?'이김':r.mm<0?'짐':'비김')+'</span>';});
+  cls[o.ba]=o.ok?'top':'top bad';
+  $('#d2b').innerHTML=boardHTML(S.b,S.ply,{dis:true,inner:inner,cls:cls});
+  $('#d2pick').textContent=(o.ba+1)+'번 칸'+(o.ok?' (최선)':' (최선 아님)');}
+$('#d2n').addEventListener('input',d2run);$('#d2go').addEventListener('click',d2run);
+$('#d2x20').addEventListener('click',function(){if(tTerm(S.b)!==null)return;var k=0;for(var i=0;i<20;i++)if(d2eval().ok)k++;d2run();$('#d2rate').textContent=k+' / 20';});
+
+/* ══════ 테마·초기화 ══════ */
+var tbtn=$('#themeBtn');
+if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.setAttribute('data-theme','dark');
+function syncBtn(){tbtn.textContent=document.documentElement.getAttribute('data-theme')==='dark'?'◑ 라이트':'◐ 다크';}
+tbtn.addEventListener('click',function(){var d=document.documentElement.getAttribute('data-theme')==='dark';
+  document.documentElement.setAttribute('data-theme',d?'light':'dark');cssCache={};syncBtn();d1draw();});
+syncBtn();cssCache={};d1draw();d2run();
+var rz,lastW=document.documentElement.clientWidth;
+window.addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(function(){
+  var w=document.documentElement.clientWidth;if(w===lastW)return;lastW=w;d1draw();},120);});
+</script>
+</body>
+</html>

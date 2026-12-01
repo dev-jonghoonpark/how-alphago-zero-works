@@ -247,6 +247,7 @@ textarea,input[type=text]{width:100%;font-family:ui-monospace,SFMono-Regular,Men
 <tr><td>대국 시 하드웨어</td><td>Fan: GPU 176개 · Lee: TPU 48개 (분산)</td><td>TPU 4개가 달린 기계 한 대</td></tr>
 </table></div>
 <p>표의 줄마다 무언가가 <em>빠졌습니다</em>. 기보, 손으로 만든 특징, 두 번째 신경망, 롤아웃 정책. 그런데 더 강해졌습니다. 이 자료가 따라갈 질문은 하나입니다. <strong>빠진 자리를 무엇이 채웠는가.</strong> 답은 5절에 나오는 고리이고, 2~4절은 그 고리의 부품입니다.</p>
+<p class="note"><strong>롤아웃이 처음이라면</strong>: 국면에서 판을 끝까지 빠르게 두어 보고 그 승패로 국면을 평가하는 방법입니다. 무엇을 재는 것이고 왜 뺄 수 있었는지는 보충 자료 <a href="rollout.html">몬테카를로 롤아웃 — 끝까지 두어 보고 세기</a>에 데모와 함께 따로 정리했습니다.</p>
 
 <!-- ───────── 2 ───────── -->
 <h2 id="s2">2. 입력: 돌만 적은 17장의 평면</h2>
@@ -303,7 +304,7 @@ textarea,input[type=text]{width:100%;font-family:ui-monospace,SFMono-Regular,Men
 <p>탐색 트리의 간선 (s, a)마다 네 숫자를 둡니다. 방문 횟수 N, 가치 합 W, 평균 가치 Q = W / N, 사전확률 P. 시뮬레이션 한 번은 세 단계입니다.</p>
 <ol>
   <li><strong>선택</strong>: 루트에서 출발해 매 노드에서 Q + U가 가장 큰 수를 따라 내려갑니다.</li>
-  <li><strong>확장과 평가</strong>: 처음 보는 국면(리프)에 닿으면 신경망을 <em>한 번</em> 부릅니다. p는 새 간선들의 P가 되고, v는 이 국면의 평가가 됩니다. 판을 끝까지 두어 보는 롤아웃은 없습니다.</li>
+  <li><strong>확장과 평가</strong>: 처음 보는 국면(리프)에 닿으면 신경망을 <em>한 번</em> 부릅니다. p는 새 간선들의 P가 되고, v는 이 국면의 평가가 됩니다. 판을 끝까지 두어 보는 <a href="rollout.html">롤아웃</a>은 없습니다.</li>
   <li><strong>역전파</strong>: 내려온 길의 간선마다 N을 1 올리고 W에 v를 더합니다(한 수 올라갈 때마다 부호를 뒤집습니다).</li>
 </ol>
 <div class="eq">a = argmax<sub>a</sub> ( Q(s,a) + U(s,a) ),&nbsp;&nbsp; U(s,a) = c<sub>puct</sub> · P(s,a) · √(Σ<sub>b</sub> N(s,b)) / (1 + N(s,a))

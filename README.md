@@ -20,6 +20,10 @@
 10. **그 뒤** · AlphaZero, MuZero, 추론 모델과의 연결
 11. 정리와 퀴즈 8문항
 
+### 보충 자료
+
+- **[몬테카를로 롤아웃](https://dev-jonghoonpark.github.io/how-alphago-zero-works/rollout.html)** · 롤아웃이란 무엇인가, 분산과 편향(롤아웃이 재는 것은 최선의 결과가 아니다), 수마다 롤아웃으로 고르기와 MCTS, AlphaGo(2016)의 빠른 롤아웃 정책, AlphaGo Zero가 뺀 이유. 틱택토 롤아웃 데모 2개
+
 ## 참고
 
 - Silver et al. (2017), *Mastering the game of Go without human knowledge*, Nature 550 — [nature.com](https://www.nature.com/articles/nature24270)
