@@ -22,7 +22,7 @@
 
 ### 보충 자료
 
-- **[몬테카를로 롤아웃](https://dev-jonghoonpark.github.io/how-alphago-zero-works/rollout.html)** · 롤아웃이란 무엇인가, 분산과 편향(롤아웃이 재는 것은 최선의 결과가 아니다), 수마다 롤아웃으로 고르기와 MCTS, AlphaGo(2016)의 빠른 롤아웃 정책, AlphaGo Zero가 뺀 이유. 틱택토 롤아웃 데모 2개
+- **[몬테카를로 롤아웃](https://dev-jonghoonpark.github.io/how-alphago-zero-works/rollout.html)** · 롤아웃이란 무엇인가, 분산과 편향(롤아웃이 재는 것은 최선의 결과가 아니다), 수마다 롤아웃으로 고르기와 MCTS, AlphaGo(2016)의 빠른 롤아웃 정책, AlphaGo Zero가 뺀 이유. 틱택토 데모 2개(롤아웃으로 국면 평가하기, 롤아웃으로 다음 수 고르기)
 
 ## 참고
 

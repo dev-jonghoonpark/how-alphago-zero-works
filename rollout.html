@@ -189,6 +189,19 @@ textarea,input[type=text]{width:100%;font-family:ui-monospace,SFMono-Regular,Men
 .ttt.sm button .st{font-size:20px}
 .ttt.sm button{border-radius:5px}
 .ttt.sm button.new{background:var(--wash)}
+.steps{font-size:14px;color:var(--text-secondary);margin:6px 0 14px}
+.ttt button{position:relative}
+.ttt button .idx{position:absolute;left:6px;top:3px;font-size:10.5px;color:var(--muted);font-weight:600}
+.ttt button .mm.w{color:var(--good);font-weight:700}.ttt button .mm.l{color:var(--s8);font-weight:700}
+.ttt button.cur{border-color:var(--warn);box-shadow:0 0 0 2px var(--warn) inset}
+.ttt button.sel{box-shadow:0 0 0 2px var(--axis) inset}
+.ttt button .try{font-size:26px;font-weight:700;opacity:.35;line-height:1}
+.ttt button[data-c]{cursor:pointer}
+.cellkey{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--text-secondary);margin-top:12px;line-height:1.5}
+.cellkey b{color:var(--text-primary)}.cellkey .k3{color:var(--s1)}
+.verdict{border:1px solid var(--border);border-left:3px solid var(--s1);border-radius:0 10px 10px 0;padding:12px 14px;font-size:14.5px;line-height:1.6;background:var(--page)}
+.verdict.bad{border-left-color:var(--s8)}.verdict.ok{border-left-color:var(--good)}
+.verdict b{font-size:16px}
 .back{font-size:14px;margin:0 0 6px}
 .back a{text-decoration:none}
 </style>
@@ -301,30 +314,57 @@ textarea,input[type=text]{width:100%;font-family:ui-monospace,SFMono-Regular,Men
 
 <!-- ───────── 4 ───────── -->
 <h2 id="r4">4. 수 고르기: 수마다 롤아웃, 그리고 MCTS</h2>
-<p>국면을 평가할 수 있으면 수를 고를 수 있습니다. 둘 수 있는 수마다 그 수를 둔 다음 국면에서 롤아웃을 N번씩 돌리고, 평균이 가장 좋은 수를 둡니다. 트리 없이 한 수만 내다보는 이 방법을 단순(flat) 몬테카를로라고 합니다.</p>
+<p>지금까지는 "이 국면이 얼마나 좋은가"를 쟀습니다. 실제로 필요한 것은 "그래서 <strong>어디에 둘까</strong>"입니다. 국면을 평가할 수 있으면 수도 고를 수 있습니다. 둘 수 있는 칸마다 한 번씩 돌을 놓아 보고, 그렇게 생긴 국면을 각각 롤아웃으로 평가해서, 점수가 가장 높은 칸에 두면 됩니다. 트리 없이 한 수만 내다보는 이 방법을 단순(flat) 몬테카를로라고 합니다.</p>
 
 <div class="demo">
-  <h4>데모 2 · 수마다 롤아웃을 돌려 고르기</h4>
-  <p class="cap">데모 1과 같은 국면을 씁니다. 빈 칸마다 큰 숫자는 그 수를 둔 뒤의 롤아웃 평균(둘 차례인 쪽 시점), 작은 글씨는 그 수의 미니맥스 결과입니다. 칸 번호는 왼쪽 위부터 1~9입니다. 파란 테두리가 롤아웃이 고른 수이고, 그 수가 최선이 아니면 빨간 테두리로 바뀝니다.</p>
-  <div class="split">
-    <div><div class="ttt" id="d2b"></div></div>
+  <h4>데모 2 · 롤아웃으로 다음 수 고르기</h4>
+  <p class="cap">아래 판에서 <b id="d2who">O</b>가 둘 차례입니다. 컴퓨터는 다음 세 단계로 수를 고릅니다.</p>
+  <ol class="steps">
+    <li>빈 칸 하나에 내 돌을 <strong>놓아 본다</strong>.</li>
+    <li>그 상태에서 판이 끝날 때까지 두는 롤아웃을 <strong>N번</strong> 돌려 결과의 평균을 낸다. (데모 1이 하던 일입니다.)</li>
+    <li>모든 빈 칸에 대해 반복하고, <strong>평균이 가장 높은 칸</strong>에 둔다.</li>
+  </ol>
+  <div class="seg" id="d2pre">
+    <button type="button" data-k="2" aria-pressed="true">국면 B (O에게 이기는 수가 있음)</button>
+    <button type="button" data-k="1">국면 A</button>
+    <button type="button" data-k="0">빈 판</button>
+  </div>
+  <div class="split" style="margin-top:14px">
     <div>
-      <div class="ctrls" style="margin-top:0">
-        <div class="ctrl"><label>수마다 롤아웃 횟수 N <b id="d2nV">30</b></label><input type="range" id="d2n" min="0" max="12" value="6"></div>
+      <div class="ttt" id="d2b"></div>
+      <div class="cellkey">
+        <span><b class="k1">+0.26</b> 그 칸에 둔 뒤 롤아웃 평균. +1에 가까울수록 좋아 보이는 수</span>
+        <span><b class="k2">실제 ○ / △ / ✕</b> 완전 탐색으로 확인한 그 수의 진짜 결과 (이김 / 비김 / 짐)</span>
+        <span><b class="k3">파란 칸</b> 롤아웃이 고른 수 · 칸을 누르면 그 칸의 승·무·패가 나옵니다</span>
       </div>
-      <div class="btns"><button type="button" id="d2go">다시 돌리기</button><button type="button" id="d2x20">20번 반복해서 세기</button></div>
-      <div class="readout">
-        <div>롤아웃이 고른 수<b id="d2pick">—</b></div>
-        <div>20번 중 최선 수를 고른 횟수<b id="d2rate">—</b></div>
+    </div>
+    <div>
+      <div class="verdict" id="d2verdict"></div>
+      <p class="info" id="d2detail"></p>
+      <div class="ctrls">
+        <div class="ctrl"><label>칸마다 롤아웃 횟수 N <b id="d2nV">30</b></label><input type="range" id="d2n" min="0" max="12" value="6"></div>
+        <div class="ctrl"><label>롤아웃 정책</label>
+          <div class="seg" id="d2pol">
+            <button type="button" data-k="0" aria-pressed="true">완전 무작위</button>
+            <button type="button" data-k="1">이기는 수·막는 수는 둔다</button>
+          </div>
+        </div>
       </div>
-      <p class="mini">롤아웃 정책과 국면은 데모 1의 선택을 따릅니다.</p>
+      <div class="btns">
+        <button type="button" id="d2anim">한 칸씩 천천히 보기</button>
+        <button type="button" id="d2go">다시 돌리기</button>
+        <button type="button" id="d2x20">20번 반복해서 세기</button>
+      </div>
+      <p class="mini" id="d2rate">같은 실험을 20번 반복하면 고르는 수가 얼마나 흔들리는지 볼 수 있습니다.</p>
     </div>
   </div>
 </div>
-<ul>
-  <li>N을 1~5로 낮추고 "다시 돌리기"를 반복하면 고르는 수가 계속 바뀝니다. 분산이 수 선택을 흔듭니다.</li>
-  <li><strong>국면 B</strong>를 불러 무작위 정책으로 N을 최대로 올려 보세요. O에게는 이기는 수가 둘(1번·9번 칸) 있는데, 횟수가 충분해도 롤아웃은 지는 수인 가운데를 꾸준히 고릅니다. 이것은 분산이 아니라 편향이고, 횟수로는 고쳐지지 않습니다. 그 수는 "상대가 무작위로 둔다면" 가장 좋은 수일 뿐입니다.</li>
-</ul>
+<p>세 가지를 차례로 해 보세요.</p>
+<ol>
+  <li><strong>"한 칸씩 천천히 보기"</strong>를 눌러 위 세 단계가 실제로 진행되는 모습을 봅니다. 칸마다 숫자가 하나씩 채워지고, 마지막에 가장 높은 칸이 파랗게 선택됩니다.</li>
+  <li><strong>N을 1~5로 낮추고 "다시 돌리기"</strong>를 여러 번 누릅니다. 고르는 칸이 매번 바뀝니다. 롤아웃 몇 번의 평균은 운에 좌우되기 때문입니다(분산).</li>
+  <li><strong>N을 끝까지 올립니다.</strong> 이제 선택은 흔들리지 않습니다. 그런데 국면 B에서 롤아웃이 고르는 칸은 가운데이고, 가운데는 실제로는 <strong>지는 수</strong>입니다. O에게는 이기는 수가 두 군데(실제 ○ 표시) 있는데도 그렇습니다. 가운데는 "상대가 무작위로 둔다면" 가장 좋은 수일 뿐이고, 제대로 두는 상대에게는 통하지 않습니다. 이것이 3절의 편향이고 횟수로는 고쳐지지 않습니다. 롤아웃 정책을 "이기는 수·막는 수는 둔다"로 바꾸면 고쳐집니다.</li>
+</ol>
 <p>단순 몬테카를로의 약점은 두 번째 수부터 상대가 무작위로 둔다고 가정한다는 것입니다. <strong>MCTS</strong>는 여기에 트리를 더합니다. 자주 방문한 국면은 트리에 기억해 두고, 트리 안에서는 지금까지 결과가 좋았던 수를 더 자주 고릅니다(상대 차례에는 상대에게 좋았던 수를). 트리 끝(리프)에 닿으면 거기서부터만 롤아웃으로 끝까지 둡니다. 시간이 갈수록 트리가 깊어지고, 트리 안쪽의 선택은 무작위에서 미니맥스에 가까워집니다. 롤아웃의 편향은 트리가 닿지 못한 깊은 곳에만 남습니다.</p>
 <div class="flow"><span>선택: 트리 안에서 좋은 수를 따라 내려감</span><em>→</em><span>확장: 리프에 새 노드</span><em>→</em><span><strong>평가: 리프에서 롤아웃</strong></span><em>→</em><span>역전파: 결과를 길 위의 노드에 누적</span></div>
 <p>정리하면 MCTS에서 롤아웃의 역할은 하나입니다. <strong>리프 국면의 평가함수</strong>입니다.</p>
@@ -433,7 +473,7 @@ function d1run(k){if(tTerm(S.b)!==null)return;
 function d1draw(){var term=tTerm(S.b),me=sym(1,S.ply);
   $('#d1b').innerHTML=boardHTML(S.b,S.ply,{dis:term!==null});
   $('#d1b').querySelectorAll('button[data-i]').forEach(function(bt){bt.addEventListener('click',function(){
-    S.b=tPlay(S.b,+bt.dataset.i);S.ply++;clearStats();setPre(-1);d1draw();d2run();});});
+    S.b=tPlay(S.b,+bt.dataset.i);S.ply++;clearStats();setPre(-1);d1draw();});});
   $('#d1turn').textContent=term===null?me:'끝난 판';
   /* 마지막 롤아웃 */
   if(S.last){var b=S.b.slice(),ply=S.ply,cls={};S.last.seq.forEach(function(a){b=tPlay(b,a);ply++;cls[a]='new';});
@@ -464,39 +504,71 @@ function d1draw(){var term=tTerm(S.b),me=sym(1,S.ply);
 }
 function setPre(k){document.querySelectorAll('#d1pre button').forEach(function(x){x.setAttribute('aria-pressed',+x.dataset.k===k);});}
 document.querySelectorAll('#d1pre button').forEach(function(b){b.addEventListener('click',function(){var k=+b.dataset.k;
-  S.b=PRE[k].b.slice();S.ply=PRE[k].ply;clearStats();setPre(k);d1draw();d2run();});});
+  S.b=PRE[k].b.slice();S.ply=PRE[k].ply;clearStats();setPre(k);d1draw();});});
 document.querySelectorAll('#d1pol button').forEach(function(b){b.addEventListener('click',function(){
-  document.querySelectorAll('#d1pol button').forEach(function(x){x.setAttribute('aria-pressed',x===b);});S.pol=+b.dataset.k;clearStats();d1draw();d2run();});});
+  document.querySelectorAll('#d1pol button').forEach(function(x){x.setAttribute('aria-pressed',x===b);});S.pol=+b.dataset.k;clearStats();d1draw();});});
 $('#d1r1').addEventListener('click',function(){d1run(1);});
 $('#d1r10').addEventListener('click',function(){d1run(10);});
 $('#d1r1000').addEventListener('click',function(){d1run(1000);});
 $('#d1clr').addEventListener('click',function(){clearStats();d1draw();});
-$('#d1new').addEventListener('click',function(){S.b=PRE[0].b.slice();S.ply=0;clearStats();setPre(0);d1draw();d2run();});
+$('#d1new').addEventListener('click',function(){S.b=PRE[0].b.slice();S.ply=0;clearStats();setPre(0);d1draw();});
 
-/* ══════ 데모 2: 수마다 롤아웃 ══════ */
+/* ══════ 데모 2: 롤아웃으로 다음 수 고르기 ══════ */
 var D2N=[1,2,3,5,10,20,30,50,100,200,500,1000,3000];
+var D={b:PRE[2].b.slice(),ply:PRE[2].ply,pol:0,res:null,ba:-1,ok:false,shown:9,cur:-1,sel:-1,timer:null,r:mulberry(77)};
 function d2eval(){var N=D2N[+$('#d2n').value],res=[],best=-9,ba=-1,mmBest=-9,a;
-  for(a=0;a<9;a++){if(S.b[a]){res.push(null);continue;}var nb=tPlay(S.b,a),t=tTerm(nb),s=0;
-    if(t!==null)s=-t*N;else for(var i=0;i<N;i++)s-=rollout(nb,S.pol,S.r).z;
-    var mm=-mmVal(nb);res.push({v:s/N,mm:mm});if(s/N>best){best=s/N;ba=a;}if(mm>mmBest)mmBest=mm;}
-  return {res:res,ba:ba,ok:ba>=0&&res[ba].mm===mmBest};}
-function d2run(){var N=D2N[+$('#d2n').value];$('#d2nV').textContent=N.toLocaleString();$('#d2rate').textContent='—';
-  if(tTerm(S.b)!==null){$('#d2b').innerHTML=boardHTML(S.b,S.ply,{dis:true});$('#d2pick').textContent='끝난 판';return;}
-  var o=d2eval(),inner={},cls={};
-  o.res.forEach(function(r,i){if(!r)return;inner[i]='<span class="ev">'+fmt(r.v,2)+'</span><span class="mm">'+(r.mm>0?'이김':r.mm<0?'짐':'비김')+'</span>';});
-  cls[o.ba]=o.ok?'top':'top bad';
-  $('#d2b').innerHTML=boardHTML(S.b,S.ply,{dis:true,inner:inner,cls:cls});
-  $('#d2pick').textContent=(o.ba+1)+'번 칸'+(o.ok?' (최선)':' (최선 아님)');}
-$('#d2n').addEventListener('input',d2run);$('#d2go').addEventListener('click',d2run);
-$('#d2x20').addEventListener('click',function(){if(tTerm(S.b)!==null)return;var k=0;for(var i=0;i<20;i++)if(d2eval().ok)k++;d2run();$('#d2rate').textContent=k+' / 20';});
+  for(a=0;a<9;a++){if(D.b[a]){res.push(null);continue;}var nb=tPlay(D.b,a),t=tTerm(nb),w=0,d=0,l=0;
+    if(t!==null){if(t<0)w=N;else d=N;}
+    else for(var i=0;i<N;i++){var z=-rollout(nb,D.pol,D.r).z;if(z>0)w++;else if(z<0)l++;else d++;}
+    var v=(w-l)/N,mm=-mmVal(nb);res.push({v:v,w:w,d:d,l:l,mm:mm});if(v>best){best=v;ba=a;}if(mm>mmBest)mmBest=mm;}
+  return {res:res,ba:ba,ok:ba>=0&&res[ba].mm===mmBest,mmBest:mmBest};}
+function mmWord(m){return m>0?'이기는 수':m<0?'지는 수':'비기는 수';}
+function d2draw(){var me=sym(1,D.ply),h='',N=D2N[+$('#d2n').value],done=D.shown>=9,i;
+  $('#d2who').textContent=me;$('#d2nV').textContent=N.toLocaleString();
+  if(tTerm(D.b)!==null||!D.res){$('#d2b').innerHTML=boardHTML(D.b,D.ply,{dis:true});return;}
+  for(i=0;i<9;i++){
+    if(D.b[i]){var s2=sym(D.b[i],D.ply);h+='<button type="button" disabled><span class="st" style="color:var('+(s2==='X'?'--s1':'--s2')+')">'+s2+'</span></button>';continue;}
+    var r=D.res[i],cls=[];
+    if(i===D.cur)cls.push('cur');if(done&&i===D.ba)cls.push('top');if(done&&i===D.sel&&i!==D.ba)cls.push('sel');
+    var inner='<span class="idx">'+(i+1)+'</span>';
+    if(i===D.cur&&i>=D.shown)inner+='<span class="try" style="color:var('+(me==='X'?'--s1':'--s2')+')">'+me+'</span><span class="mm">'+N.toLocaleString()+'번…</span>';
+    else if(i<D.shown)inner+='<span class="ev">'+(r.v>0?'+':'')+fmt(r.v,2)+'</span><span class="mm '+(r.mm>0?'w':r.mm<0?'l':'')+'">실제 '+(r.mm>0?'○':r.mm<0?'✕':'△')+'</span>';
+    h+='<button type="button" data-c="'+i+'" class="'+cls.join(' ')+'">'+inner+'</button>';}
+  $('#d2b').innerHTML=h;
+  $('#d2b').querySelectorAll('button[data-c]').forEach(function(bt){bt.addEventListener('click',function(){if(D.shown<9)return;D.sel=+bt.dataset.c;d2draw();});});
+  var vd=$('#d2verdict');
+  if(!done){vd.className='verdict';vd.innerHTML='<b>'+(D.cur+1)+'번 칸</b>에 '+me+'를 놓아 보고, 거기서부터 롤아웃을 '+N.toLocaleString()+'번 돌리는 중…';$('#d2detail').textContent='';return;}
+  var pick=D.res[D.ba],wins=[];D.res.forEach(function(r,i){if(r&&r.mm===D.mmBest)wins.push((i+1)+'번');});
+  vd.className='verdict '+(D.ok?'ok':'bad');
+  vd.innerHTML='롤아웃이 고른 수: <b>'+(D.ba+1)+'번 칸</b> (평균 '+(pick.v>0?'+':'')+fmt(pick.v,2)+')<br>'+
+    (D.ok?'실제로도 가장 좋은 수입니다 ('+mmWord(pick.mm)+').':'그런데 이 수는 실제로는 <strong>'+mmWord(pick.mm)+'</strong>입니다. 실제로 가장 좋은 수는 '+wins.join('·')+' 칸('+mmWord(D.mmBest)+')입니다.');
+  var k=D.sel>=0&&D.res[D.sel]?D.sel:D.ba,q=D.res[k];
+  $('#d2detail').innerHTML='<b>'+(k+1)+'번 칸</b>에 둔 뒤 롤아웃 '+N.toLocaleString()+'번: '+q.w.toLocaleString()+'승 '+q.d.toLocaleString()+'무 '+q.l.toLocaleString()+'패 → 평균 ('+q.w+' − '+q.l+') / '+N+' = <b>'+(q.v>0?'+':'')+fmt(q.v,2)+'</b>';}
+function d2stop(){clearTimeout(D.timer);D.timer=null;D.cur=-1;D.shown=9;}
+function d2run(){d2stop();D.sel=-1;if(tTerm(D.b)===null){var o=d2eval();D.res=o.res;D.ba=o.ba;D.ok=o.ok;D.mmBest=o.mmBest;}else D.res=null;d2draw();}
+function d2anim(){d2run();if(!D.res)return;var order=[];for(var i=0;i<9;i++)if(!D.b[i])order.push(i);var k=0;
+  function step(phase){if(k>=order.length){D.cur=-1;D.shown=9;D.timer=null;d2draw();return;}
+    D.cur=order[k];D.shown=phase?order[k]+1:order[k];d2draw();
+    if(phase)k++;D.timer=setTimeout(function(){step(!phase);},phase?350:650);}
+  D.shown=0;step(false);}
+document.querySelectorAll('#d2pre button').forEach(function(b){b.addEventListener('click',function(){var k=+b.dataset.k;
+  document.querySelectorAll('#d2pre button').forEach(function(x){x.setAttribute('aria-pressed',x===b);});
+  D.b=PRE[k].b.slice();D.ply=PRE[k].ply;d2run();});});
+document.querySelectorAll('#d2pol button').forEach(function(b){b.addEventListener('click',function(){
+  document.querySelectorAll('#d2pol button').forEach(function(x){x.setAttribute('aria-pressed',x===b);});D.pol=+b.dataset.k;d2run();});});
+$('#d2n').addEventListener('input',d2run);$('#d2go').addEventListener('click',d2run);$('#d2anim').addEventListener('click',d2anim);
+$('#d2x20').addEventListener('click',function(){if(tTerm(D.b)!==null)return;d2stop();var cnt={},k=0;
+  for(var i=0;i<20;i++){var o=d2eval();if(o.ok)k++;cnt[o.ba+1]=(cnt[o.ba+1]||0)+1;}
+  d2run();$('#d2rate').innerHTML='20번 반복한 결과 — 고른 칸: '+Object.keys(cnt).map(function(c){return '<b>'+c+'번</b> '+cnt[c]+'회';}).join(', ')+' · 실제 최선 수를 고른 횟수 <b>'+k+' / 20</b>';});
+d2run();
 
 /* ══════ 테마·초기화 ══════ */
 var tbtn=$('#themeBtn');
 if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.setAttribute('data-theme','dark');
 function syncBtn(){tbtn.textContent=document.documentElement.getAttribute('data-theme')==='dark'?'◑ 라이트':'◐ 다크';}
 tbtn.addEventListener('click',function(){var d=document.documentElement.getAttribute('data-theme')==='dark';
-  document.documentElement.setAttribute('data-theme',d?'light':'dark');cssCache={};syncBtn();d1draw();});
-syncBtn();cssCache={};d1draw();d2run();
+  document.documentElement.setAttribute('data-theme',d?'light':'dark');cssCache={};syncBtn();d1draw();d2draw();});
+syncBtn();cssCache={};d1draw();d2draw();
 var rz,lastW=document.documentElement.clientWidth;
 window.addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(function(){
   var w=document.documentElement.clientWidth;if(w===lastW)return;lastW=w;d1draw();},120);});
