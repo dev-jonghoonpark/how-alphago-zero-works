@@ -214,6 +214,14 @@ svg.tree .val{fill:var(--s3);font-size:12px;font-weight:700}
 .dec table{font-size:12.5px}
 .dec td,.dec th{padding:5px 9px}
 .dec tr.pick td{font-weight:700;color:var(--s1)}
+.bs{display:grid;grid-template-columns:230px 1fr;gap:14px;align-items:start;margin-top:12px}
+@media (max-width:640px){.bs{grid-template-columns:1fr}.bs .bd{max-width:250px;margin:0 auto}}
+.bs .mini{margin:6px 0 0;text-align:center}
+svg.gob{display:block;width:100%;height:auto}
+svg.gob text{font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+svg.tree g.nd{cursor:pointer}
+.mv{font-size:14px}
+.mv td:first-child{font-weight:700;white-space:nowrap}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
 @media (max-width:640px){.two{grid-template-columns:1fr}}
 .two>div{border:1px solid var(--border);border-radius:12px;background:var(--surface-1);padding:14px 16px}
@@ -255,11 +263,19 @@ svg.tree .val{fill:var(--s3);font-size:12px;font-weight:700}
 </table></div>
 
 <h2 id="l2">2. 한 단계씩 넘겨 보기</h2>
-<p>예시는 이렇습니다. 지금 내 차례이고 둘 수 있는 수는 A, B, C 세 가지입니다. 그 아래로는 수마다 응수가 두 가지씩 있다고 줄여 놓았습니다. 숫자(사전확률, 가치)는 미리 정해 둔 값이고, 수를 고르는 계산은 본편 4절의 PUCT 식 그대로입니다. 모든 값은 <strong>나(현재 국면에서 둘 차례인 쪽) 시점</strong>으로 적습니다. +1이면 내가 이기는 쪽, −1이면 지는 쪽입니다.</p>
+<p>예시는 5×5 바둑판의 실제 국면입니다. 내가 흑이고 지금 내 차례입니다. 돌을 놓는 법, 활로, 따냄은 실제 바둑 규칙 그대로입니다. 다만 한 화면 안에서 "게임의 끝"까지 보여 주려고 승패 규칙만 <strong>따내기 바둑</strong>(먼저 상대 돌을 따내는 쪽이 이기는 입문용 바둑)으로 줄였습니다. 실제 바둑은 양쪽이 패스해야 끝나서 몇 수짜리 예시로는 종국을 보여 줄 수 없기 때문입니다.</p>
+<p>트리의 동그라미 하나가 <strong>바둑판의 한 국면</strong>이고, 선 하나가 <strong>돌 한 수</strong>입니다. 탐색이 살펴볼 내 후보 수는 세 가지입니다.</p>
+<div class="tw"><table class="mv">
+<tr><th>수</th><th>어떤 수인가</th><th class="num">신경망의 사전확률 P</th></tr>
+<tr><td>A</td><td>아래쪽 약점을 미리 지키는 견실한 수</td><td class="num">0.45</td></tr>
+<tr><td>B</td><td>내 돌 둘을 잇는 느린 수</td><td class="num">0.20</td></tr>
+<tr><td>C</td><td>가운데 백돌을 단수 치는 수. 다음에 따내면 이기니 좋아 보인다</td><td class="num">0.35</td></tr>
+</table></div>
+<p>각 수 아래로는 백의 응수를 두 가지씩만 보기로 줄였습니다. 사전확률과 가치 숫자는 설명용으로 정해 둔 값이고, 수를 고르는 계산은 본편 4절의 PUCT 식 그대로입니다. 모든 값은 <strong>나(흑) 시점</strong>입니다. +1이면 내가 이기는 쪽, −1이면 지는 쪽입니다.</p>
 
 <div class="demo">
   <h4>시뮬레이션 8번을 한 단계씩</h4>
-  <p class="cap">"다음"을 누르면 한 단계 진행합니다(키보드 ← →도 됩니다). 시뮬레이션 한 번은 선택 → 평가 → 확장 → 역전파의 네 단계입니다.</p>
+  <p class="cap">"다음"을 누르면 한 단계 진행합니다(키보드 ← →도 됩니다). 시뮬레이션 한 번은 선택 → 평가 → 확장 → 역전파의 네 단계입니다. 아래 바둑판은 지금 단계가 가리키는 국면을 실제 돌로 보여 줍니다. 트리의 동그라미를 누르면 그 국면의 바둑판을 볼 수 있습니다.</p>
   <div class="seg" id="lmode">
     <button type="button" data-k="zero" aria-pressed="true">AlphaGo Zero 방식</button>
     <button type="button" data-k="ag">AlphaGo (2016) 방식</button>
@@ -276,7 +292,7 @@ svg.tree .val{fill:var(--s3);font-size:12px;font-weight:700}
     <span><i class="t"></i>종국 (게임 끝)</span>
     <span><i class="y"></i>이번 시뮬레이션이 닿은 곳</span>
   </div>
-  <div class="say" id="lsay" style="margin-top:12px"></div>
+  <div class="bs"><div class="bd"><svg class="gob" id="lboard" viewBox="0 0 220 220" role="img" aria-label="현재 단계가 가리키는 바둑 국면"></svg><p class="mini" id="lbcap"></p></div><div class="say" id="lsay"></div></div>
   <div class="dec" id="ldec"></div>
   <div class="btns">
     <button type="button" id="lfirst">⏮ 처음</button>
@@ -294,9 +310,11 @@ svg.tree .val{fill:var(--s3);font-size:12px;font-weight:700}
 
 <h3>넘기면서 확인할 것</h3>
 <ul>
+  <li><strong>트리의 동그라미는 바둑판입니다.</strong> 한 단계 넘길 때마다 바둑판의 돌이 바뀝니다. 선택 단계에서 트리를 한 칸 내려가는 것은 머릿속 바둑판에 돌을 하나 더 놓아 보는 것입니다. 실제 판에는 아직 아무것도 두지 않았습니다.</li>
+  <li><strong>확장은 "이 국면에서 둘 만한 자리"를 표시하는 일입니다.</strong> 확장 단계에서 바둑판 위에 파란 글자(다음 후보 수)가 나타납니다. 그 자리에 실제로 돌을 놓아 본 국면은 아직 없고, 그래서 그 자식들이 리프입니다.</li>
   <li><strong>시작할 때는 루트가 리프입니다.</strong> 현재 국면 하나뿐이고 자식이 없기 때문입니다. 게임이 끝난 것이 아닌데도 리프입니다. 여기서 두 단어가 다르다는 것이 바로 드러납니다.</li>
   <li><strong>리프는 계속 자리를 옮깁니다.</strong> "지금 리프인 국면" 칸을 보면서 넘겨 보세요. 한 국면이 펼쳐질 때마다 그 국면은 목록에서 빠지고 자식 둘이 들어옵니다. 트리는 시뮬레이션 한 번에 평가된 국면 하나씩 자랍니다.</li>
-  <li><strong>시뮬레이션 5번(2016 방식에서는 7번)에서 C1에 닿습니다.</strong> C1은 게임이 끝난 국면입니다. 이때는 ② 평가에서 신경망을 부르지 않고 실제 승패를 쓰고, ③ 확장도 건너뜁니다. 리프와 다르게 다뤄지는 유일한 경우입니다.</li>
+  <li><strong>시뮬레이션 5번(2016 방식에서는 7번)에서 C1에 닿습니다.</strong> 바둑판을 보면 내가 C로 단수 친 돌이 자기도 활로가 하나뿐이었고, 백이 C1에 두어 먼저 따냈습니다. 따내기 바둑에서는 여기서 게임이 끝납니다. 이때는 ② 평가에서 신경망을 부르지 않고 실제 승패를 쓰고, ③ 확장도 건너뜁니다. 리프와 다르게 다뤄지는 유일한 경우입니다.</li>
   <li><strong>C의 Q가 뒤집힙니다.</strong> 가치 평가는 C를 가장 좋게 봤지만, 한 수 더 들어가 보니 상대에게 바로 지는 수(C1)가 있었습니다. 추정값이 사실에 의해 고쳐진 것이고, 탐색이 신경망보다 나은 답을 내는 이유입니다.</li>
   <li><strong>트리는 고르게 자라지 않습니다.</strong> 8번이 끝나면 A 쪽은 세 수 깊이까지, B 쪽은 한 수 깊이에서 멈춰 있습니다. 유망한 쪽에 방문이 몰립니다.</li>
 </ul>
@@ -311,7 +329,7 @@ svg.tree .val{fill:var(--s3);font-size:12px;font-weight:700}
 <tr><td>종국에 닿았을 때</td><td colspan="2">똑같다. 실제 승패를 쓴다</td></tr>
 </table></div>
 <p>2016 방식에서 주황 점선이 리프에서 아래로 뻗어 "끝까지 둠"에 닿는 것을 보면, 롤아웃이 닿는 곳이 바로 종국이라는 것도 보입니다. 즉 <strong>롤아웃은 리프(트리의 끝)에서 종국(게임의 끝)까지의 빈 구간을 대충 메워 보는 일</strong>이고, Zero는 그 구간을 메우지 않고 가치 머리의 추정으로 대신합니다. 롤아웃 자체는 <a href="rollout.html">몬테카를로 롤아웃</a> 페이지에 따로 있습니다.</p>
-<p class="note">이 예시는 설명용으로 줄인 것입니다. 실제 AlphaGo Zero는 수마다 1,600번 시뮬레이션하고, 한 국면의 자식은 최대 362개이며, 값은 그 국면에서 둘 차례인 쪽 시점으로 저장해 한 수 올라갈 때마다 부호를 뒤집습니다. 여기서는 읽기 쉽게 전부 내 시점으로 적었습니다. 2016년 AlphaGo는 리프를 방문 횟수가 일정 수를 넘은 뒤에야 펼쳤는데, 그 차이도 생략했습니다.</p>
+<p class="note">이 예시는 설명용으로 줄인 것입니다. 실제 AlphaGo Zero는 수마다 1,600번 시뮬레이션하고, 한 국면의 자식은 최대 362개이며, 값은 그 국면에서 둘 차례인 쪽 시점으로 저장해 한 수 올라갈 때마다 부호를 뒤집습니다. 여기서는 읽기 쉽게 전부 내 시점으로 적었습니다. 2016년 AlphaGo는 리프를 방문 횟수가 일정 수를 넘은 뒤에야 펼쳤는데, 그 차이도 생략했습니다. 바둑판의 돌 배치와 따냄은 실제 규칙으로 계산한 것이지만, 승패 규칙은 따내기 바둑이고 가치·사전확률 숫자는 신경망이 낸 값이 아니라 설명용 설정값입니다.</p>
 
 <footer>
 <p style="margin-top:18px"><a href="./">How AlphaGo Zero Works</a> · <a href="rollout.html">몬테카를로 롤아웃</a> · <a href="https://github.com/dev-jonghoonpark/how-ai-works">how-ai-works</a> 시리즈</p>
@@ -360,6 +378,44 @@ function mcts(mode,sims){ /* mode: 'zero' | 'ag'  → 단계별 스냅샷 배열
     snap({sim:s,phase:3,path:path.slice(),leaf:id,ev:ev,term:term});
   }
   return steps;}
+/* ══════ 5×5 바둑판: 실제 바둑의 활로·따냄 규칙 ══════ */
+var BN=5;
+var INIT={B:[[1,2],[2,1],[1,3]],W:[[2,2],[3,3],[4,2]]};
+var MOVE={A:[3,1],B:[1,1],C:[3,2],A1:[3,2],A2:[2,3],B1:[3,2],B2:[2,3],C1:[3,1],C2:[2,3],A1a:[2,3],A1b:[4,1],A2a:[3,2],A2b:[2,4]};
+function gNb(i){var r=Math.floor(i/BN),c=i%BN,o=[];if(r>0)o.push(i-BN);if(r<BN-1)o.push(i+BN);if(c>0)o.push(i-1);if(c<BN-1)o.push(i+1);return o;}
+function gGroup(b,i){var col=b[i],seen={},st=[i],g=[],lib={};seen[i]=1;
+  while(st.length){var x=st.pop();g.push(x);gNb(x).forEach(function(y){if(!b[y])lib[y]=1;else if(b[y]===col&&!seen[y]){seen[y]=1;st.push(y);}});}
+  return {g:g,lib:Object.keys(lib).length};}
+function gPlay(b,i,col){b[i]=col;var cap=[];gNb(i).forEach(function(y){if(b[y]===3-col){var gr=gGroup(b,y);if(!gr.lib)gr.g.forEach(function(z){b[z]=0;cap.push(z);});}});return cap;}
+/* 노드 id → 국면. 반환: 판(0 빈칸, 1 흑, 2 백), 둔 순서, 따인 돌 */
+function gPos(id){var b=[],i;for(i=0;i<BN*BN;i++)b.push(0);
+  INIT.B.forEach(function(p){b[p[0]*BN+p[1]]=1;});INIT.W.forEach(function(p){b[p[0]*BN+p[1]]=2;});
+  var seq=[],cap=[];
+  for(var d=1;d<=id.length;d++){var k=id.slice(0,d),m=MOVE[k];if(!m)break;var pt=m[0]*BN+m[1],col=d%2?1:2;
+    cap=gPlay(b,pt,col);seq.push({pt:pt,col:col,n:d,id:k});}
+  return {b:b,seq:seq,cap:cap};}
+var DESC={A:'아래쪽 약점을 미리 지키는 수',B:'내 돌 둘을 잇는 느린 수',C:'가운데 백돌을 단수 치는 수',A1:'백이 돌들을 한 덩어리로 잇는 수',A2:'백이 가운데 돌에서 오른쪽으로 뻗는 수',
+  B1:'백이 돌들을 한 덩어리로 잇는 수',B2:'백이 가운데 돌에서 오른쪽으로 뻗는 수',C1:'백이 단수에 몰린 내 돌을 따내는 수',C2:'백이 가운데 돌을 살리려 뻗는 수',
+  A1a:'백 덩어리의 오른쪽을 막는 수',A1b:'아래에서 백을 압박하는 수',A2a:'백 사이를 끊는 수',A2b:'백이 뻗은 돌의 머리를 막는 수'};
+var FOCUS=null;
+function drawBoard(id,t){var g=gPos(id),h='',M=30,C=40,i,x,y;
+  function X(i){return M+(i%BN)*C;}function Y(i){return M+Math.floor(i/BN)*C;}
+  h+='<rect x="4" y="4" width="212" height="212" rx="10" fill="#e2c27f"/>';
+  for(i=0;i<BN;i++){h+='<path d="M'+M+' '+(M+i*C)+'H'+(M+(BN-1)*C)+'M'+(M+i*C)+' '+M+'V'+(M+(BN-1)*C)+'" stroke="#7d6535" stroke-width="1.2"/>';}
+  var num={};g.seq.forEach(function(m){num[m.pt]=m;});
+  for(i=0;i<BN*BN;i++){if(!g.b[i])continue;x=X(i);y=Y(i);var blk=g.b[i]===1,m=num[i];
+    h+='<circle cx="'+x+'" cy="'+y+'" r="16" fill="'+(blk?'#1b1b1a':'#f7f6f1')+'" stroke="#4a3c20" stroke-width="1.2"/>';
+    if(m){h+='<text x="'+x+'" y="'+(y+4.5)+'" text-anchor="middle" font-size="12.5" font-weight="700" fill="'+(blk?'#fff':'#1b1b1a')+'">'+m.id+'</text>';
+      if(m.n===g.seq.length)h+='<circle cx="'+x+'" cy="'+y+'" r="19.5" fill="none" stroke="#fab219" stroke-width="2.5"/>';}}
+  g.cap.forEach(function(i){x=X(i);y=Y(i);h+='<circle cx="'+x+'" cy="'+y+'" r="15" fill="none" stroke="#d32f2f" stroke-width="2" stroke-dasharray="4 3"/><path d="M'+(x-7)+' '+(y-7)+'L'+(x+7)+' '+(y+7)+'M'+(x+7)+' '+(y-7)+'L'+(x-7)+' '+(y+7)+'" stroke="#d32f2f" stroke-width="2.2"/>';});
+  if(t[id]&&t[id].exp)GAME[id].ch.forEach(function(c){var mv=MOVE[c];if(!mv)return;var pt=mv[0]*BN+mv[1];if(g.b[pt])return;x=X(pt);y=Y(pt);
+    h+='<circle cx="'+x+'" cy="'+y+'" r="13" fill="#e2c27f" stroke="#2a78d6" stroke-width="1.6" stroke-dasharray="3 3"/><text x="'+x+'" y="'+(y+4)+'" text-anchor="middle" font-size="11" font-weight="700" fill="#1f5fae">'+c+'</text>';});
+  $('#lboard').innerHTML=h;
+  var cap=id===''?'<b>현재 국면</b> (실제 판) · 흑(나) 차례':'<b>'+id+'</b>까지 놓아 본 국면 · 방금 둔 수: '+DESC[id];
+  if(g.cap.length)cap+=' · <b style="color:var(--s8)">돌이 따였으므로 게임 끝</b>';
+  else if(t[id]&&t[id].exp&&GAME[id].ch.length)cap+=' · 파란 글자 = 여기서 살펴볼 다음 수';
+  else if(id!=='')cap+=' · 아직 펼치지 않음';
+  $('#lbcap').innerHTML=cap;}
 var $=function(s){return document.querySelector(s);};
 function fmt(x,d){var s=(+x).toFixed(d==null?2:d);return (+s===0?s.replace('-',''):s).replace('-','−');}
 function sg(x){return (x>0?'+':'')+fmt(x,2);}
@@ -380,9 +436,10 @@ function render(){var st=STEPS[K],t=st.tree,h='',id,p;
   for(id in t){p=POS[id];var term=GAME[id].t!==undefined,cls='n';
     if(term)cls+=' term';else if(!t[id].exp)cls+=' leaf';
     if(st.phase===2&&st.added&&st.added.indexOf(id)>=0)cls+=' new';
+    h+='<g class="nd" data-id="'+id+'">';
     if(term)h+='<rect class="'+cls+'" x="'+(p[0]-17)+'" y="'+(p[1]-17)+'" width="34" height="34" rx="5"/>';
     else h+='<circle class="'+cls+'" cx="'+p[0]+'" cy="'+p[1]+'" r="18"/>';
-    h+='<text x="'+p[0]+'" y="'+(p[1]+4.5)+'" text-anchor="middle" font-weight="650">'+(id===''?'현재':id)+'</text>';
+    h+='<text x="'+p[0]+'" y="'+(p[1]+4.5)+'" text-anchor="middle" font-weight="650">'+(id===''?'현재':id)+'</text></g>';
     if(t[id].exp&&!GAME[id].ch.length)h+='<text class="row" x="'+p[0]+'" y="'+(p[1]+56)+'" text-anchor="middle">⋮ 자식 생략</text>';
     if(t[id].N)h+='<text class="st" x="'+p[0]+'" y="'+(p[1]+33)+'" text-anchor="middle">N '+t[id].N+' · Q '+sg(t[id].W/t[id].N)+'</text>';
     else if(term)h+='<text class="st" x="'+p[0]+'" y="'+(p[1]+33)+'" text-anchor="middle">게임 끝</text>';}
@@ -398,22 +455,24 @@ function render(){var st=STEPS[K],t=st.tree,h='',id,p;
     h+='<text class="tagt" x="'+lx+'" y="'+(p[1]-(vt?34:22))+'" text-anchor="'+an+'">'+tag+'</text>';
     if(vt)h+='<text class="val" x="'+lx+'" y="'+(p[1]-19)+'" text-anchor="'+an+'">'+vt+'</text>';}
   $('#ltree').innerHTML=h;
+  document.querySelectorAll('#ltree g.nd').forEach(function(g){g.addEventListener('click',function(){FOCUS=g.dataset.id;drawBoard(FOCUS,STEPS[K].tree);});});
+  drawBoard(FOCUS!==null&&t[FOCUS]?FOCUS:(st.leaf===null?'':st.leaf),t);
   var wr=$('.treewrap'),fx=POS[st.leaf===null?'':st.leaf][0]/720*wr.scrollWidth;if(wr.scrollWidth>wr.clientWidth)wr.scrollLeft=Math.max(0,fx-wr.clientWidth/2);
   /* 설명 */
   var s='',leaf=st.leaf===null?'':nm(st.leaf),pathS=st.path.map(nm).join(' → '),ev=st.ev,prev=K>0?STEPS[K-1].tree:null;
-  if(st.phase<0)s='<b>시작.</b> 트리에는 현재 국면(루트) 하나뿐입니다. 자식이 하나도 없으니 <b>루트 자신이 리프</b>입니다. 게임은 물론 끝나지 않았습니다. 리프라는 말은 "아직 아래를 펼쳐 보지 않았다"는 뜻일 뿐입니다.';
+  if(st.phase<0)s='<b>시작.</b> 왼쪽이 지금 실제 바둑판이고, 트리에는 이 국면(루트) 하나뿐입니다. 자식이 하나도 없으니 <b>루트 자신이 리프</b>입니다. 게임은 물론 끝나지 않았습니다. 리프라는 말은 "아직 아래를 펼쳐 보지 않았다"는 뜻일 뿐입니다.';
   else if(st.phase===0){
     if(st.path.length===1)s='<b>① 선택.</b> 루트에서 출발합니다. 그런데 루트가 아직 펼쳐지지 않은 리프라서 한 발짝도 내려가지 못하고 여기서 멈춥니다.';
-    else if(st.term)s='<b>① 선택.</b> '+pathS+' 순서로 내려갑니다. 그런데 '+leaf+'은 <b>게임이 끝난 국면(종국)</b>입니다. 리프라서 멈춘 것이 아니라, 더 둘 수가 없어서 멈춥니다. 네모로 표시했습니다.';
-    else s='<b>① 선택.</b> 루트에서 Q + U가 가장 큰 수를 따라 내려갑니다: '+pathS+'. '+st.path.slice(0,-1).map(nm).join(', ')+'은(는) 이미 펼쳐진 국면이라 통과하고, '+leaf+'은(는) 아직 자식이 없는 <b>리프</b>라서 여기서 멈춥니다. 게임이 끝나서가 아닙니다.';}
+    else if(st.term)s='<b>① 선택.</b> '+pathS+' 순서로 내려갑니다. 바둑판을 보세요. 내가 C로 백돌을 단수 쳤지만 그 돌도 활로가 하나뿐이었고, 백이 '+leaf+'에 두어 먼저 따냈습니다. '+leaf+'은 <b>게임이 끝난 국면(종국)</b>입니다. 리프라서 멈춘 것이 아니라, 게임이 끝나서 멈춥니다.';
+    else s='<b>① 선택.</b> 루트에서 Q + U가 가장 큰 수를 따라 내려갑니다: '+pathS+'. 머릿속 바둑판에 그 수들을 차례로 놓아 본 것이 왼쪽 판입니다(방금 놓은 수: '+DESC[st.leaf]+'). '+st.path.slice(0,-1).map(nm).join(', ')+'은(는) 이미 펼쳐진 국면이라 통과하고, '+leaf+'은(는) 아직 자식이 없는 <b>리프</b>라서 여기서 멈춥니다. 게임이 끝나서가 아닙니다.';}
   else if(st.phase===1){
-    if(ev.term)s='<b>② 평가.</b> 할 일이 없습니다. 게임이 끝났으니 규칙대로 승패를 셉니다: 내가 졌고, 값은 <b>−1</b>입니다. 신경망도 롤아웃도 부르지 않습니다. 이 값은 추정이 아니라 사실입니다.';
+    if(ev.term)s='<b>② 평가.</b> 할 일이 없습니다. 백이 먼저 돌을 따냈으니 규칙대로 내가 졌고, 값은 <b>−1</b>입니다. 신경망도 롤아웃도 부르지 않습니다. 이 값은 추정이 아니라 사실입니다.';
     else if(ev.z!==undefined)s='<b>② 평가 (2016 방식).</b> 리프 '+leaf+'을(를) 두 가지로 평가합니다. 가치망의 출력 '+sg(ev.v)+', 그리고 이 국면에서 <b>끝까지 빠르게 두어 본 롤아웃 한 번</b>의 결과 '+sg(ev.z)+'. 반반 섞어 <b>'+sg(ev.val)+'</b>. 주황 점선이 롤아웃입니다. 롤아웃이 지나간 국면들은 트리에 넣지 않고 결과만 가져옵니다.';
-    else s='<b>② 평가 (Zero 방식).</b> 리프 '+leaf+'을(를) 신경망에 넣습니다. 가치 머리가 <b>v = '+sg(ev.val)+'</b>을 돌려줍니다. 판을 끝까지 두어 보지 않습니다. 이 숫자 하나가 '+leaf+'의 평가입니다.';}
+    else s='<b>② 평가 (Zero 방식).</b> 왼쪽 판의 돌 배치('+leaf+')를 신경망에 넣습니다. 가치 머리가 <b>v = '+sg(ev.val)+'</b>을 돌려줍니다. 판을 끝까지 두어 보지 않습니다. 이 숫자 하나가 '+leaf+'의 평가입니다.';}
   else if(st.phase===2){
     if(st.term)s='<b>③ 확장.</b> 건너뜁니다. 끝난 국면에는 붙일 다음 수가 없습니다. '+leaf+'은(는) 몇 번을 다시 와도 계속 종국입니다.';
     else if(!st.added.length)s='<b>③ 확장.</b> '+leaf+' 아래에 다음 수들을 자식으로 붙입니다. 이제 <b>'+leaf+'은(는) 리프가 아닙니다.</b> 화면 자리가 모자라 새 자식들은 그리지 않고 점 세 개로 줄였지만, 그 자식들이 새 리프입니다.';
-    else s='<b>③ 확장.</b> '+leaf+' 아래에 둘 수 있는 수('+st.added.join(', ')+')를 자식으로 붙입니다. 이제 <b>'+leaf+'은(는) 리프가 아닙니다.</b> 새로 붙은 '+st.added.join(', ')+'이(가) 리프입니다. 이 둘은 자리만 생겼을 뿐 아직 평가되지 않았습니다.';}
+    else s='<b>③ 확장.</b> '+leaf+' 국면에서 다음에 둘 만한 자리('+st.added.join(', ')+')를 자식으로 붙입니다. 바둑판에 파란 글자로 나타난 자리입니다. 이제 <b>'+leaf+'은(는) 리프가 아닙니다.</b> 새로 붙은 '+st.added.join(', ')+'이(가) 리프입니다. 이 둘은 자리만 생겼을 뿐 아직 평가되지 않았습니다.';}
   else{s='<b>④ 역전파.</b> 평가값 '+sg(ev.val)+'을 지나온 길('+pathS+')의 모든 국면에 더합니다. 방문 횟수 N이 1씩 늘고 평균 Q가 바뀝니다.';
     var d1=st.path[1];if(d1&&prev){var q0=qOf(prev,d1),q1=qOf(t,d1);if(q0!==null&&Math.abs(q1-q0)>0.005)s+=' '+d1+'의 Q: '+sg(q0)+' → <b>'+sg(q1)+'</b>.';}
     if(st.term)s+=' 가치 평가는 '+d1+'을(를) 좋게 봤지만, 한 수 더 들어가 보니 바로 지는 수가 있었습니다. 추정이 사실에 의해 고쳐졌습니다.';
@@ -433,7 +492,7 @@ function render(){var st=STEPS[K],t=st.tree,h='',id,p;
   var tm=topMove(t);$('#ltop').textContent=tm[1]?tm[0]+' (N = '+tm[1]+')':'—';
   $('#lprev').disabled=$('#lfirst').disabled=K===0;$('#lnext').disabled=$('#lskip').disabled=K===STEPS.length-1;}
 function topMove(t){var b=['—',0];['A','B','C'].forEach(function(a){if(t[a]&&t[a].N>b[1])b=[a,t[a].N];});return b;}
-function go(k){K=Math.max(0,Math.min(STEPS.length-1,k));render();}
+function go(k){K=Math.max(0,Math.min(STEPS.length-1,k));FOCUS=null;render();}
 $('#lnext').addEventListener('click',function(){go(K+1);});
 $('#lprev').addEventListener('click',function(){go(K-1);});
 $('#lfirst').addEventListener('click',function(){go(0);});
