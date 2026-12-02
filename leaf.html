@@ -214,6 +214,9 @@ svg.tree .val{fill:var(--s3);font-size:12px;font-weight:700}
 .dec table{font-size:12.5px}
 .dec td,.dec th{padding:5px 9px}
 .dec tr.pick td{font-weight:700;color:var(--s1)}
+.btns.nav{position:sticky;top:0;z-index:5;margin:0 -18px 12px;padding:10px 18px;background:var(--surface-1);border-bottom:1px solid var(--border);flex-wrap:nowrap}
+.btns.nav button{flex:1 1 0;white-space:nowrap;padding:8px 6px}
+.btns.nav #lnext{border-color:var(--s1);background:var(--wash)}
 .bs{display:grid;grid-template-columns:230px 1fr;gap:14px;align-items:start;margin-top:12px}
 @media (max-width:640px){.bs{grid-template-columns:1fr}.bs .bd{max-width:250px;margin:0 auto}}
 .bs .mini{margin:6px 0 0;text-align:center}
@@ -275,7 +278,13 @@ svg.tree g.nd{cursor:pointer}
 
 <div class="demo">
   <h4>시뮬레이션 8번을 한 단계씩</h4>
-  <p class="cap">"다음"을 누르면 한 단계 진행합니다(키보드 ← →도 됩니다). 시뮬레이션 한 번은 선택 → 평가 → 확장 → 역전파의 네 단계입니다. 아래 바둑판은 지금 단계가 가리키는 국면을 실제 돌로 보여 줍니다. 트리의 동그라미를 누르면 그 국면의 바둑판을 볼 수 있습니다.</p>
+  <p class="cap">"다음"을 누르면 한 단계 진행합니다(키보드 ← →도 됩니다). 버튼 줄은 스크롤해도 화면 위에 붙어 있습니다. 시뮬레이션 한 번은 선택 → 평가 → 확장 → 역전파의 네 단계입니다. 아래 바둑판은 지금 단계가 가리키는 국면을 실제 돌로 보여 줍니다. 트리의 동그라미를 누르면 그 국면의 바둑판을 볼 수 있습니다.</p>
+  <div class="btns nav">
+    <button type="button" id="lfirst">⏮ 처음</button>
+    <button type="button" id="lprev">◀ 이전</button>
+    <button type="button" id="lnext">다음 ▶</button>
+    <button type="button" id="lskip" title="다음 시뮬레이션의 첫 단계로">다음 회 ⏭</button>
+  </div>
   <div class="seg" id="lmode">
     <button type="button" data-k="zero" aria-pressed="true">AlphaGo Zero 방식</button>
     <button type="button" data-k="ag">AlphaGo (2016) 방식</button>
@@ -294,12 +303,6 @@ svg.tree g.nd{cursor:pointer}
   </div>
   <div class="bs"><div class="bd"><svg class="gob" id="lboard" viewBox="0 0 220 220" role="img" aria-label="현재 단계가 가리키는 바둑 국면"></svg><p class="mini" id="lbcap"></p></div><div class="say" id="lsay"></div></div>
   <div class="dec" id="ldec"></div>
-  <div class="btns">
-    <button type="button" id="lfirst">⏮ 처음</button>
-    <button type="button" id="lprev">◀ 이전</button>
-    <button type="button" id="lnext">다음 ▶</button>
-    <button type="button" id="lskip">다음 시뮬레이션 ⏭</button>
-  </div>
   <div class="readout">
     <div>단계<b id="lstep">0 / 32</b></div>
     <div>펼쳐진 국면<b id="lexp">0</b></div>
