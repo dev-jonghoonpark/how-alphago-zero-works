@@ -194,6 +194,22 @@ textarea,input[type=text]{width:100%;font-family:ui-monospace,SFMono-Regular,Men
 .ttt button .pi{color:var(--s1);font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
 .ttt button.top{border-color:var(--s1);background:var(--wash)}
 .ttt button:disabled{cursor:default;opacity:1}
+.cmpfig{max-width:440px;margin:6px auto}
+.cmpfig text{font-size:12.5px}.cmpfig text.s{font-size:10.5px}.cmpfig text.m{font-size:10.5px}
+.cmp{cursor:pointer;outline:none}
+.cmp rect{fill:var(--surface-1);stroke:var(--axis);stroke-width:1.2}
+.cmp.gone rect{stroke:var(--s8);stroke-dasharray:5 4;fill:rgba(227,73,72,0.06)}
+.cmp.gone text.x{fill:var(--s8);font-weight:700;font-size:12px}
+.cmp.new rect{stroke:var(--s1);fill:var(--wash)}
+.cmp:hover rect,.cmp:focus rect,.cmp.on rect{stroke-width:2.6}
+.cmpfig .ar{stroke:var(--muted);fill:none;stroke-width:1.4}
+.cmpfig .ar.lp{stroke:var(--s1);stroke-width:2}
+.cmpfig text.lpt{fill:var(--s1);font-weight:700}
+.ba{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.ba div{border:1px solid var(--border);border-radius:10px;padding:9px 12px;background:var(--page)}
+.ba span{display:block;font-size:12px;color:var(--text-secondary)}
+.ba b{font-size:17px;font-variant-numeric:tabular-nums;letter-spacing:-0.02em}
+.ba b i{font-style:normal;color:var(--muted);font-weight:400}
 .loop text{font-size:13px}
 .loop .bx{fill:var(--surface-1);stroke:var(--axis)}
 .loop .hl{stroke:var(--s2)}
@@ -237,6 +253,24 @@ textarea,input[type=text]{width:100%;font-family:ui-monospace,SFMono-Regular,Men
 <!-- ───────── 1 ───────── -->
 <h2 id="s1">1. 무엇이 달라졌나: AlphaGo와 나란히 놓기</h2>
 <p>논문 초록은 차이를 네 가지로 요약합니다. 사람 데이터 없이 자기대국 강화학습만 쓴다, 입력은 흑돌과 백돌뿐이다, 정책망과 가치망을 신경망 하나로 합쳤다, 몬테카를로 롤아웃 없이 신경망 평가만으로 탐색한다.</p>
+<div class="demo">
+  <h4>한눈에 보기 · 2016년의 파이프라인과 Zero의 고리</h4>
+  <p class="cap">왼쪽에서 <span style="color:var(--s8);font-weight:700">빨간 점선 ✕</span> 상자는 Zero에서 사라진 부품입니다. 오른쪽에서 <span style="color:var(--s1);font-weight:700">파란색</span>은 하나로 합쳐졌거나 새로 생긴 연결입니다. 상자를 누르면 설명이 나옵니다.</p>
+  <div class="split">
+    <div><h5>AlphaGo (2016) — 신경망 넷을 차례로 학습해 조립</h5><svg class="fig cmpfig" viewBox="0 0 360 420" role="img" aria-label="AlphaGo 2016의 학습 파이프라인: 사람 기보에서 롤아웃 정책과 SL 정책망을 학습하고, RL 정책망과 가치망을 거쳐 MCTS에서 조립한다"><defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--s1)"/></marker></defs><g class="cmp gone" tabindex="0" data-info="<b>사람 기보</b> — 2016년 판의 출발점. SL 정책망은 KGS 6~9단 기보 약 3천만 국면으로, 롤아웃 정책은 Tygem 기보 800만 국면으로 학습했습니다. Zero에서는 한 장도 쓰지 않습니다."><rect x="14" y="14" width="218" height="50" rx="9"/><text x="123" y="36" text-anchor="middle" font-weight="650">사람 기보</text><text class="m" x="123" y="53" text-anchor="middle">KGS 3천만 국면 · Tygem 800만</text><text class="x" x="225" y="29" text-anchor="end">✕</text></g><g class="cmp gone" tabindex="0" data-info="<b>입력 48장</b> — 돌 위치 외에 활로 수, 따낼 수 있는 돌 수, 축 성립 여부 같은 계산 결과를 평면으로 넣어 줬습니다. Zero는 돌 위치 이력과 차례만 담은 17장을 씁니다."><rect x="242" y="14" width="104" height="50" rx="9"/><text x="294" y="36" text-anchor="middle" font-weight="650">입력 48장</text><text class="m" x="294" y="53" text-anchor="middle">손으로 만든 특징</text><text class="x" x="339" y="29" text-anchor="end">✕</text></g><g class="cmp gone" tabindex="0" data-info="<b>롤아웃 정책</b> — 리프에서 판을 끝까지 빠르게 두어 보기 위한 작고 빠른 정책. 정확도는 낮지만 정책망보다 약 1,500배 빠릅니다. Zero에서는 롤아웃 자체가 없어져 함께 사라졌습니다."><rect x="14" y="110" width="104" height="56" rx="9"/><text x="66" y="135" text-anchor="middle" font-weight="650">롤아웃 정책</text><text class="m" x="66" y="152" text-anchor="middle">선형 · 24.2% · 2μs</text><text class="x" x="111" y="125" text-anchor="end">✕</text></g><g class="cmp gone" tabindex="0" data-info="<b>SL 정책망</b> — 사람이 둔 다음 수를 맞히도록 지도학습한 신경망. 대국 때 MCTS의 사전확률로 쓰였습니다. Zero에서는 정책 머리가 이 자리를 맡고, 정답은 사람 수가 아니라 탐색 결과 π입니다."><rect x="128" y="110" width="104" height="56" rx="9"/><text x="180" y="135" text-anchor="middle" font-weight="650">SL 정책망</text><text class="m" x="180" y="152" text-anchor="middle">13층 CNN · 57.0%</text><text class="x" x="225" y="125" text-anchor="end">✕</text></g><g class="cmp gone" tabindex="0" data-info="<b>RL 정책망</b> — SL 정책망에서 출발해 자기대국으로 이기는 쪽으로 강화한 신경망. 주된 용도는 가치망의 학습 데이터(3천만 판)를 만드는 것이었습니다. Zero에서는 탐색이 붙은 자기대국이 이 역할을 대신합니다."><rect x="242" y="110" width="104" height="56" rx="9"/><text x="294" y="135" text-anchor="middle" font-weight="650">RL 정책망</text><text class="m" x="294" y="152" text-anchor="middle">자기대국 강화학습</text><text class="x" x="339" y="125" text-anchor="end">✕</text></g><g class="cmp keep" tabindex="0" data-info="<b>가치망</b> — 국면을 보고 승패 전망을 내는 신경망. 2016년 판에서는 정책망과 완전히 별개의 신경망이었습니다. Zero에서는 같은 몸통 위의 가치 머리가 됩니다."><rect x="242" y="214" width="104" height="56" rx="9"/><text x="294" y="239" text-anchor="middle" font-weight="650">가치망</text><text class="m" x="294" y="256" text-anchor="middle">별도의 CNN</text></g><g class="cmp keep" tabindex="0" data-info="<b>2016년 판의 MCTS</b> — 사전확률은 SL 정책망에서, 리프 평가는 가치망 출력과 롤아웃 결과를 반반(λ = 0.5) 섞어 썼습니다. 학습이 끝난 부품들을 대국 때 조립하는 곳이었고, 탐색 결과가 학습으로 되돌아가지는 않았습니다."><rect x="14" y="320" width="332" height="62" rx="9"/><text x="180" y="348" text-anchor="middle" font-weight="650">MCTS</text><text class="m" x="180" y="365" text-anchor="middle">사전확률 = SL 정책망 · 리프 = ½ 가치망 + ½ 롤아웃</text></g><path class="ar" d="M66 64V108" marker-end="url(#ah2)"/><path class="ar" d="M180 64V108" marker-end="url(#ah2)"/><path class="ar" d="M232 138H240" marker-end="url(#ah2)"/><path class="ar" d="M294 166V212" marker-end="url(#ah2)"/><path class="ar" d="M66 166V318" marker-end="url(#ah2)"/><path class="ar" d="M180 166V318" marker-end="url(#ah2)"/><path class="ar" d="M294 270V318" marker-end="url(#ah2)"/><text class="m s" x="287" y="194" text-anchor="end">승패 3천만 판</text><text class="m s" x="72" y="250">롤아웃</text><text class="m s" x="186" y="250">사전확률</text><text class="m s" x="300" y="298">리프 평가</text><text class="m s" x="180" y="408" text-anchor="middle">학습은 위에서 아래로 한 번 흐르고 끝난다</text></svg></div>
+    <div><h5>AlphaGo Zero (2017) — 신경망 하나와 탐색이 서로를 키우는 고리</h5><svg class="fig cmpfig" viewBox="0 0 360 420" role="img" aria-label="AlphaGo Zero의 학습 고리: 신경망 하나가 MCTS에 사전확률과 가치를 주고, MCTS 자기대국의 결과가 다시 신경망의 학습 정답이 된다"><g class="cmp keep" tabindex="0" data-info="<b>입력 17장</b> — 최근 8수의 내 돌·상대 돌 위치와 차례 평면. 사람이 계산해 준 특징은 없습니다. 2절에서 직접 채워 볼 수 있습니다."><rect x="100" y="14" width="160" height="50" rx="9"/><text x="180" y="36" text-anchor="middle" font-weight="650">입력 17장</text><text class="m" x="180" y="53" text-anchor="middle">돌 위치 이력 + 차례</text></g><g class="cmp new" tabindex="0" data-info="<b>신경망 f_θ</b> — 신경망은 이것 하나입니다. 잔차 블록을 쌓은 몸통이 판을 읽고, 그 위에 머리 둘이 얹힙니다. 3절 참고."><rect x="60" y="110" width="240" height="50" rx="9"/><text x="180" y="132" text-anchor="middle" font-weight="650">신경망 f_θ</text><text class="m" x="180" y="149" text-anchor="middle">ResNet 몸통 하나 (20 / 40블록)</text></g><g class="cmp new" tabindex="0" data-info="<b>정책 머리 p</b> — 362개 수의 확률. 2016년 판의 SL 정책망 자리를 맡지만, 학습 정답이 사람 수가 아니라 MCTS 방문 분포 π입니다."><rect x="60" y="164" width="116" height="44" rx="9"/><text x="118" y="190" text-anchor="middle" font-weight="650">정책 머리 p</text></g><g class="cmp new" tabindex="0" data-info="<b>가치 머리 v</b> — 둘 차례인 쪽의 승패 전망. 2016년 판의 가치망 자리를 맡고, 롤아웃 없이 리프 평가를 혼자 담당합니다."><rect x="184" y="164" width="116" height="44" rx="9"/><text x="242" y="190" text-anchor="middle" font-weight="650">가치 머리 v</text></g><g class="cmp new" tabindex="0" data-info="<b>Zero의 MCTS</b> — 사전확률도 리프 평가도 같은 신경망에서 한 번에 나옵니다. 그리고 탐색 결과 π가 다시 학습 정답으로 쓰입니다. 4절 참고."><rect x="60" y="250" width="240" height="56" rx="9"/><text x="180" y="275" text-anchor="middle" font-weight="650">MCTS</text><text class="m" x="180" y="292" text-anchor="middle">사전확률 = p · 리프 = v (롤아웃 없음)</text></g><g class="cmp new" tabindex="0" data-info="<b>자기대국</b> — 수마다 MCTS를 돌려 두고, 국면마다 탐색 분포 π와 최종 승패 z를 기록합니다. 이것이 유일한 학습 데이터입니다. 5절 참고."><rect x="60" y="340" width="240" height="50" rx="9"/><text x="180" y="362" text-anchor="middle" font-weight="650">자기대국</text><text class="m" x="180" y="379" text-anchor="middle">표본 (s, π, z) 490만 판</text></g><path class="ar" d="M180 64V108" marker-end="url(#ah2)"/><path class="ar" d="M118 208V248" marker-end="url(#ah2)"/><path class="ar" d="M242 208V248" marker-end="url(#ah2)"/><path class="ar" d="M180 306V338" marker-end="url(#ah2)"/><path class="ar lp" d="M300 365H334V135H303" marker-end="url(#ah3)"/><text class="lpt s" transform="translate(349 250) rotate(-90)" text-anchor="middle">학습: p → π, v → z</text><text class="m s" x="124" y="232">사전확률</text><text class="m s" x="248" y="232">리프 평가</text><text class="lpt s" x="180" y="414" text-anchor="middle">탐색 결과가 학습으로 되돌아오는 고리</text></svg></div>
+  </div>
+  <p class="info" id="cmpInfo">상자를 눌러 보세요. 각 부품이 무엇이었고 Zero에서 어떻게 됐는지 나옵니다.</p>
+  <div class="ba">
+    <div><span>신경망 개수</span><b>4 <i>→</i> 1</b></div>
+    <div><span>입력 평면</span><b>48 <i>→</i> 17</b></div>
+    <div><span>사람 기보</span><b>3천만 국면 <i>→</i> 0</b></div>
+    <div><span>리프 평가의 롤아웃</span><b>½ <i>→</i> 없음</b></div>
+    <div><span>대국 하드웨어 (Lee → Zero)</span><b>TPU 48 <i>→</i> 4</b></div>
+    <div><span>맞대결 (Zero : Lee)</span><b>100 : 0</b></div>
+  </div>
+</div>
+<p>그림의 모양이 가장 큰 차이입니다. 2016년 판은 위에서 아래로 흐르는 <strong>일방통행</strong>입니다. 기보로 정책망을 만들고, 정책망으로 가치망을 만들고, 다 만든 부품을 MCTS에서 조립합니다. 탐색이 아무리 좋은 수를 찾아도 그 결과는 신경망으로 돌아가지 않습니다. Zero는 <strong>고리</strong>입니다. 탐색이 찾은 것이 곧 신경망의 다음 학습 정답이 됩니다. 같은 내용을 표로 정리하면 다음과 같습니다.</p>
 <div class="tw"><table>
 <tr><th></th><th>AlphaGo Fan / Lee (2016)</th><th>AlphaGo Zero (2017)</th></tr>
 <tr><td>학습 데이터</td><td>사람 기보(KGS)로 지도학습 → 자기대국으로 강화학습</td><td>자기대국만. 무작위 가중치에서 시작</td></tr>
@@ -695,6 +729,11 @@ function setup(cv){
 function fmt(x,d){var s=(+x).toFixed(d==null?2:d);return (+s===0?s.replace('-',''):s).replace('-','−');}
 function font(c,sz,w){c.font=(w||'')+' '+sz+'px system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif';}
 function pct(x){return fmt(x*100,0)+'%';}
+
+/* ══════ 비교 그림 ══════ */
+document.querySelectorAll('.cmp').forEach(function(g){function show(){
+  document.querySelectorAll('.cmp.on').forEach(function(x){x.classList.remove('on');});g.classList.add('on');$('#cmpInfo').innerHTML=g.dataset.info;}
+  g.addEventListener('click',show);g.addEventListener('focus',show);});
 
 /* ══════ 데모 1: 17장의 입력 평면 (7×7 바둑) ══════ */
 var G1={n:7,hist:[],turn:1,msg:'',mark:-1};
